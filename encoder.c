@@ -11,25 +11,33 @@
 #include "encoder.h"
 #include "test.h"
 
-extern typemode  mode;
+extern const typemode  mode;
 int8_t count_encoder = 0; /* счетчик, который накручен енкодером */
 extern int8_t displayed_number;
 
 void init_encoder(){
 	DDR_ENCODER &= ~(1 << ENCODER_CHANNEL_A) | (1 << ENCODER_CHANNEL_B);
-	DDR_TEST |= (1 << ONE_PIN_TEST1)|(1 << ONE_PIN_TEST2)|(1 << ONE_PIN_TEST3)|(1 << ONE_PIN_TEST4);;
+	DDR_TEST |= (1 << ONE_PIN_TEST1)|(1 << ONE_PIN_TEST2)|(1 << ONE_PIN_TEST3)|(1 << ONE_PIN_TEST4);
 	PORT_ENCODER |= (1 << ENCODER_CHANNEL_A) | (1 << ENCODER_CHANNEL_B);
 }
 
 void enable_encoder(){
 	add_new_task_with_delay(reading_encoder,3,3);
+#if defined(DISPLAY_LED_7SEG)
 	add_new_task_with_delay(flash_digiting, 3000, 3000);
+#elif defined(DISPLAY_IN12)
+	add_new_task_with_delay(blinking_digits, 3000, 3000);
+#endif
 }
 
 void disable_encoder(){
 	//init_timer_queue_with_tasks();
 	delete_task_from_queue(reading_encoder);
+#if defined(DISPLAY_LED_7SEG)
 	delete_task_from_queue(flash_digiting);
+#elif defined(DISPLAY_IN12)
+	delete_task_from_queue(blinking_digits);
+#endif
 }
 
 void reading_encoder(){
@@ -79,28 +87,32 @@ void reading_encoder(){
 						 direct_change = 0;
 						;
 					}
-					if (direct_change)
-					switch (mode) {						
-						case setclockminutes:
-							change_minute(direct_change);
-							break;
-						case setclockhours:
-							change_hour(direct_change);
-							break;
-						case setalarmminutes:
-							change_alarm_minute(direct_change);
-							break;
-						case setalarmhours:
-							change_alarm_hour(direct_change);
-							break;	
-						case settimerminutes:
-							change_timer_minute(direct_change);
-							break;
-						case settimerhours:
-							change_timer_hour(direct_change);
-							break;	
-						default:
-						;
+					if (direct_change){
+						switch (mode) {						
+							case setclockminutes:
+								change_minute(direct_change);
+								break;
+							case setclockhours:
+								change_hour(direct_change);
+								break;
+							case setalarmminutes:
+								change_alarm_minute(direct_change);
+								break;
+							case setalarmhours:
+								change_alarm_hour(direct_change);
+								break;	
+							case settimerminutes:
+								change_timer_minute(direct_change);
+								break;
+							case settimerhours:
+								change_timer_hour(direct_change);
+								break;	
+							default:
+							;
+						}
+#if defined(DISPLAY_IN12)
+						display_array();
+#endif
 					}
 					//prev_pair_bits = 0xff;
 					encoder_byte = 0x00;
@@ -111,5 +123,6 @@ void reading_encoder(){
 		}
 		//start_timer1();
 	}  // if (mode)
+	//PORT_TEST &= ~(1 << ONE_PIN_TEST2);
 }
 

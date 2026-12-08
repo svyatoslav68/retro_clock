@@ -35,14 +35,17 @@ void stop_timer0()
 
 #ifdef DEBUG_INT0
 ISR(TIMER2_OVF_vect) {
-	/* Далее строки для отладки  */
+	/* При отладке прерывание, которое в боевом режиме вызывается
+	 * таймером, имитируется кнопкой и прерыванием по порту ввода.*/
 	stop_timer2();
 	disable_int0();
 	if (PIND & (1 << PIND2)) {
 		PORT_FOR_CONTROL_LED ^= (1 << CONTROL_LED);
+	/* Далее строки для отладки  */
+	}
+	enable_int0();
 #else
 ISR(TIMER0_COMP_vect) {
-#endif
 	PORT_TEST |= (1 << ONE_PIN_TEST1);
 	/* Далее боевая функция */
 	/* Проходим по всему списку задач таймера 
@@ -54,10 +57,6 @@ ISR(TIMER0_COMP_vect) {
 		++current_timer_task;
 	}
 	PORT_TEST &= ~(1 << ONE_PIN_TEST1);
-#ifdef DEBUG_INT0
-	/* Далее строки для отладки  */
-	}
-	enable_int0();
-#endif
 }
+#endif
 

@@ -33,10 +33,10 @@ SOURCES=main.c \
 OBJECTS=$(addprefix $(DEST_DIR)/,$(SOURCES:.c=.o))
 
 # Название микроконтроллера, для которого происходит компиляция и сборка
-MCU=atmega16
+MCU=atmega16a
 
 # Флаги компилятора
-CFLAGS = -mmcu=$(MCU) -Wall -ggdb -std=c99 -Os #-Werror
+CFLAGS = -mmcu=$(MCU) -Wall -ggdb -std=c99 -Os -D F_CPU=20000000UL#-Werror
 LDFLAGS = -mmcu=$(MCU) -ggdb -Os -Wall #-Werror
 
 all:$(TARGET)

@@ -18,19 +18,25 @@
 //#define FLAG_READ_ENCODER 2
 
 typedef enum {viewclock,  // отображение часов
+	          viewclock_waitalarm,  // отображение часов и ожидание будильника
+			  viewclock_waittimer,  // отображение часов и ожидание таймера
 			  viewalarm,  // отображение будильника
 			  viewtimer,  // отображение таймера
 			  setclockminutes,   // установка минут часов
 			  setclockhours,  // установка часов часов
 			  setalarmminutes,   // установка минут будильника
 			  setalarmhours,   // установка часов будильника
+			  setalarm_on,      // включение|выключение будильника
 			  settimerminutes, // установка часов таймера
 			  settimerhours, // установка минут таймера
+			  settimer_on,      // включение|выключение таймера
 			  alarm,		// звучание будильника
 			  alarmtimer,   // Звучание таймера
-			  notalarm	// остановка будильника
+			  counttimer,   // отображение таймера с отсчётом
+			  notalarm	// выключение звука будильника или таймера
 			  } typemode;
-
+			  
+void setmode(typemode newmode);
 void init_port_timer();
 void init_clock();
 void save_alarm_to_eeprom();

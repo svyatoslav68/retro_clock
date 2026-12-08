@@ -10,6 +10,7 @@
 #include "beeper.h"
 
 #include "data_to_display.h"
+#include "test.h"
 #include "clock.h"
 
 #define FLAG_ALARM 0
@@ -37,6 +38,9 @@ void init_port_timer(){
 void init_clock(){
 	eeprom_read_block((void *)alarm_array, (void *)eeprom_alarm, LENGTH_ARRAY);
 	eeprom_read_block((void *)timer_array, (void *)eeprom_timer, LENGTH_ARRAY);
+#if defined(DISPLAY_IN12)
+	display_array();
+#endif
 }
 
 void save_alarm_to_eeprom(){
@@ -68,30 +72,10 @@ void start_timer1(){
 	TCCR1B |= CLOCK_SELECT_BITS_TIMER1;     // Установка счёта с внешнего источника по спаду
 }
 
-void stop_timer1(){
-	TCCR1B &= ~CLOCK_SELECT_BITS_TIMER1;
-}
-
-/*void inc_clock_minute(){
-	if (++*(clock_array + 1) == 60) {
-		*(clock_array + 1) = 0x00;
-		if (++(*clock_array) == 24)	{
-			*clock_array = 0x00;
-		}
-	}
-}*/
-
-/*void dec_timer_minute(){
-	if (--*(timer_array + 1) == -1) {
-		*(timer_array + 1) = 59;
-		if (--(*timer_array) == -1)	{
-			*timer_array = 0x00;
-		}
-	}
-}*/
-
 ISR(TIMER1_COMPA_vect) {
-	if ((mode != setalarmminutes)&&(mode != setalarmhours)&&(mode != setclockminutes)&&(mode != setclockhours)) {
+	PORT_TEST |= (1 << ONE_PIN_TEST1);
+	if ((mode != setclockminutes)&&(mode != setclockhours)) {
+	/*  Счёт времени происходит в всех режимах кроме режимов установки времени */
 		//inc_clock_minute();
 		if (++*(clock_array + 1) == 60) {
 			*(clock_array + 1) = 0x00;
@@ -109,7 +93,8 @@ ISR(TIMER1_COMPA_vect) {
 			flags |= (1 <<FLAG_NOTALARM);
 		}
 	}
-	if ((mode != settimerminutes)&&(mode != settimerhours)&&(mode != alarm) && (mode != notalarm) && !(PIN_CTRL_TIMER & (1 << PIN_ON_TIMER_MINUTE))) {
+	if ((mode == viewclock_waittimer) &&
+		!(PIN_CTRL_TIMER & (1 << PIN_ON_TIMER_MINUTE))) {
 		/* dec_timer_minute(); */
 		if (--*(timer_array + 1) == -1) {
 			*(timer_array + 1) = 59;
@@ -123,11 +108,17 @@ ISR(TIMER1_COMPA_vect) {
 			flags &= ~(1 << FLAG_NOTTIMER);
 		}
 	}
+	PORT_TEST &= ~(1 << ONE_PIN_TEST1);
+#if defined(DISPLAY_IN12)
+	display_array();
+#endif
 }
 
 ISR(INT2_vect) {
-	if ((mode != settimerminutes)&&(mode != settimerhours)&&(mode != alarm) && (mode != notalarm) &&
-	     (mode != alarmtimer) && !(PIN_CTRL_TIMER & (1 << PIN_ON_TIMER_SECUNDA))) {
+	/* Для того чтобы таймер считал каждую секунду, нужно секундный генератор 
+	 * подать на вход прерывания. Функция будет выполняться каждую секунду */
+	if ((mode == viewclock_waittimer) &&
+		 !(PIN_CTRL_TIMER & (1 << PIN_ON_TIMER_SECUNDA))) {
 		if (--*(timer_array + 1) == -1) {
 			*(timer_array + 1) = 59;
 			if (--(*timer_array) == -1)	{
@@ -203,20 +194,45 @@ void change_timer_hour(int8_t direct){
 }
 void comp_time_alarm(){
 	if (flags & (1 << FLAG_ALARM)){
-		if(mode == viewclock){
+		if(mode == viewclock_waitalarm){
 			beeper_on();
-			mode = alarm;
+			setmode(alarm);
 		}
 	}
 	if (flags & (1 << FLAG_NOTALARM)){
 		if((mode == notalarm) || (mode == alarm)){
 			 beeper_off();
-			 mode = viewclock;
+			 setmode(viewclock);
 		}
 	}
 	if (flags & (1 << FLAG_TIMER)){
 		beeper_on();
 		flags &= ~(1 << FLAG_TIMER);
-		mode = alarmtimer;
+		setmode(alarmtimer);
 	}
+}
+
+void setmode(typemode newmode){
+	extern uint8_t displayed_dot;
+	/* При установке нового режима, если этот новый режим counttimer, то
+	   между часами и единицами светится только верхняя лампа. Во всех 
+	   других режимах светятся обе лампы. */
+	if ((newmode == viewclock_waitalarm)||(newmode == viewclock_waittimer)){
+#if defined(DISPLAY_IN12)
+		PORT_BLINKING |= (1 << BLINK_DIGIT_HOURS) | (1 << BLINK_DIGIT_MINUTES) |\
+			(1 << BLINK_LAMP_TOP) | (1 << BLINK_LAMP_BOTTOM);
+		PORT_BLINKING &= ~(1 << BLINK_LAMP_BOTTOM);
+#elif defined(DISPLAY_LED_7SEG)
+		displayed_dot = 0b00000001;
+#endif
+	}
+	else {
+#if defined(DISPLAY_IN12)
+		PORT_BLINKING |= (1 << BLINK_DIGIT_HOURS) | (1 << BLINK_DIGIT_MINUTES) |\
+			(1 << BLINK_LAMP_TOP) | (1 << BLINK_LAMP_BOTTOM);
+#elif defined(DISPLAY_LED_7SEG)
+		displayed_dot = 0b00000011;
+#endif
+	}
+	mode = newmode;
 }

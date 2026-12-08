@@ -1,8 +1,11 @@
 #ifndef DATA_TO_DISPLAY_H
 #define DATA_TO_DISPLAY_H
 
+#include "main.h"
 #define LENGTH_ARRAY 2 /* Размер массива с отображаемыми числами */
 #define DIGIT_FOR_NUMBER 2 /* Количество цифр для отображения числа */
+
+#ifdef DISPLAY_LED_7SEG
 
 #define COMMON_ANOD
 #define PINBOARD
@@ -71,27 +74,53 @@
 #define IND_CLEAR	0b00000000
 #define ON_DIGIT 	0b10000000
 #endif
+#endif //DISPLAY_LED_7SEG
 
-//extern volatile uint8_t data_for_display[NUMBER_DIGIT];
 void display_array(void);
+#if defined(DISPLAY_LED_7SEG)
 void init_display(void);
 void next_flash_digit(void);
 void flash_digiting(void);
 void stop_flashing();
 void flash_dot();
+#elif defined(DISPLAY_IN12)
+void blinking_lamps(void);
+void blinking_digits(void);
+void init_blinking();
+#endif
 
 /* Назначаем порты, отвественные за вывод на дисплей */
-#define DIRECT_DISPLAY DDRA
-#define PORT_DISPLAY PORTA
-#define DIRECT_DIGITS DDRB
-#define PORT_DIGITS PORTB
+#if defined(DISPLAY_LED_7SEG)
+	#if defined(__AVR_ATmega16A__)
+		#define DIRECT_DISPLAY DDRA
+		#define PORT_DISPLAY PORTA
+		#define DIRECT_DIGITS DDRB
+		#define PORT_DIGITS PORTB
+		/* Порты контроллера, используемые для включения разрядов индикатора */
+		#define PORT_DIGIT_0 4
+		#define PORT_DIGIT_1 5
+		#define PORT_DIGIT_2 6
+		#define PORT_DIGIT_3 7
+	#endif //__AVR_ATmega16A__ 
+#elif defined(DISPLAY_IN12)
+	#if defined(__AVR_ATmega16A__)
+		#define DIRECT_BLINKING DDRA
+		#define PORT_BLINKING PORTA
+		#define BLINK_DIGIT_HOURS PORTA4
+		#define BLINK_DIGIT_MINUTES PORTA5
+		#define BLINK_LAMP_TOP PORTA6
+		#define BLINK_LAMP_BOTTOM PORTA7
+	#elif defined(__AVR_ATmega8A__)
+		#define DIRECT_BLINKING DDRB
+		#define PORT_BLINKING PORTB
+		#define BLINK_DIGIT_HOURS PORTB4
+		#define BLINK_DIGIT_MINUTES PORTB5
+		#define BLINK_LAMP_TOP PORTB6
+		#define BLINK_LAMP_BOTTOM PORTB7
+	#endif
+#endif //DISPLAY_IN12
 
 #define NUMBER_DIGIT 4 /* Число разрядов индикатора */
-/* Порты контроллера, используемые для включения разрядов индикатора */
-#define PORT_DIGIT_0 4
-#define PORT_DIGIT_1 5
-#define PORT_DIGIT_2 6
-#define PORT_DIGIT_3 7
 
 
 #endif // DATA_TO_DISPLAY_H

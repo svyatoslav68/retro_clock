@@ -1,6 +1,9 @@
 #ifndef MAIN_H
 #define MAIN_H
 
+#define DISPLAY_LED_7SEG
+//#define DISPLAY_IN12
+
 /* Определение режима отладки */
 //#define DEBUG_INT0
 //#define F_CPU 16000000

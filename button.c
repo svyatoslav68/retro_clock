@@ -26,7 +26,6 @@
 #define FLAG_LONGTIME_BUTTON 1
 
 static uint8_t flags_button = 0x00;
-extern typemode  mode;
 
 
 ISR (INT1_vect)
@@ -48,56 +47,71 @@ void init_port_button(){
 void clicked_button2()
 /* Функция выполняется при click'е на кнопку */
 {
+	extern const typemode  mode;
 	switch (mode)
 	{
 		case viewclock:
 		case notalarm:
-		 mode = viewalarm;
-		 break;
+			setmode(viewalarm);
+			break;
 		case viewalarm:
-		 mode = viewtimer;
-		 break;
+			init_clock();
+			setmode(viewtimer);
+			break;
 		case alarmtimer:
-		 beeper_off();
-		 mode = viewtimer;
-		 break;
+			beeper_off();
+			init_clock();
+			setmode(viewtimer);
+			break;
 		case viewtimer:
-		 beeper_off();
-		 mode = viewclock;
-		 //init_clock();
-		 break;
+			setmode(counttimer);
+			break;
 		case setclockminutes:
-			mode = setclockhours;
+			setmode(setclockhours);
+#if defined(DISPLAY_LED_7SEG)
 			next_flash_digit();
+#endif
 			break;
 		case setclockhours:
-			mode = setclockminutes;
+			setmode(setclockminutes);
+#if defined(DISPLAY_LED_7SEG)
 			next_flash_digit();
+#endif
 			break;
 		case setalarmminutes:
-			mode = setalarmhours;
+			setmode(setalarmhours);
+#if defined(DISPLAY_LED_7SEG)
 			next_flash_digit();
+#endif
 			break;
 		case setalarmhours:
-			mode = setalarmminutes;
+			setmode(setalarmminutes);
+#if defined(DISPLAY_LED_7SEG)
 			next_flash_digit();
+#endif
 			break;
 		case settimerminutes:
-			mode = settimerhours;
+			setmode(settimerhours);
+#if defined(DISPLAY_LED_7SEG)
 			next_flash_digit();
+#endif
 			break;
 		case settimerhours:
-			mode = settimerminutes;
+			setmode(settimerminutes);
+#if defined(DISPLAY_LED_7SEG)
 			next_flash_digit();
+#endif
 			break;	
 		case alarm:
-		    mode = notalarm;
+		    setmode(notalarm);
 			beeper_off();
-		 break;
+			break;
 		default:
-		 break;
+			break;
 	}
-	//next_flash_digit();
+#if defined(DISPLAY_IN12)
+	display_array();
+#endif
 }
 
 void long_pressed_button()
@@ -105,45 +119,64 @@ void long_pressed_button()
 {
 	//PORT_LEDS_PINBOARD ^= (1 << PORT_TEST);
     //stop_flashing();
+	extern const typemode  mode;
 	switch(mode) {
 		case viewclock:
+		case viewclock_waitalarm:
+		case viewclock_waittimer:
 		case notalarm:
-			mode = setclockminutes;
+			setmode(setclockminutes);
 			//stop_timer1();
 			enable_encoder();
+#if defined(DISPLAY_LED_7SEG)
 			next_flash_digit();
+#endif
 			break;
 		case viewalarm:
-			mode = setalarmminutes;
+			setmode(setalarmminutes);
 			//start_timer1();
 			enable_encoder();
+#if defined(DISPLAY_LED_7SEG)
 			next_flash_digit();
+#endif
 			break;
 		case viewtimer:
-			mode = settimerminutes;
+			setmode(settimerminutes);
 			init_clock();
 			enable_encoder();
+#if defined(DISPLAY_LED_7SEG)
 			next_flash_digit();
+#endif
+			break;
+		case counttimer:
+			init_clock();
+			setmode(viewclock);
 			break;
 		case setclockminutes:
 		case setclockhours:
-			mode = viewclock;
+			setmode(viewclock);
 			disable_encoder();
+#if defined(DISPLAY_LED_7SEG)
 			stop_flashing();
+#endif
 			break;
 		case setalarmminutes:
 		case setalarmhours:
-			mode = viewalarm;
+			setmode(viewalarm);
 			disable_encoder();
 			save_alarm_to_eeprom();
+#if defined(DISPLAY_LED_7SEG)
 			stop_flashing();
+#endif
 			break;
 		case settimerminutes:
 		case settimerhours:
-			mode = viewtimer;
+			setmode(viewtimer);
 			disable_encoder();
 			save_timer_to_eeprom();
+#if defined(DISPLAY_LED_7SEG)
 			stop_flashing();
+#endif
 			break;
 		case alarm:
 			/*mode = notalarm;
@@ -152,6 +185,9 @@ void long_pressed_button()
 		default:
 			;	
 	}
+#if defined(DISPLAY_IN12)
+	display_array();
+#endif
 }
 
 void definition_longtime()
@@ -164,7 +200,7 @@ void definition_longtime()
 		add_task(pisk);
         add_task(long_pressed_button);
     }
-	PORT_TEST &= ~(1 << ONE_PIN_TEST3);
+	//PORT_TEST &= ~(1 << ONE_PIN_TEST3);
 }
 
 void read_button()
