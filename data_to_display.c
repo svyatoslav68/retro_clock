@@ -165,6 +165,7 @@ void display_array(void)
 	 case viewalarm:
 	 case setalarmminutes:
 	 case setalarmhours:
+	 case setalarm_on:
 #if defined(DISPLAY_LED_7SEG)
 		displayed_number = *(alarm_array + (LENGTH_ARRAY-number_digit/DIGIT_FOR_NUMBER-1));
 #elif defined(DISPLAY_IN12)
@@ -180,6 +181,7 @@ void display_array(void)
 	 case viewtimer:
 	 case settimerminutes:
 	 case settimerhours:
+	 case settimer_on:
 #if defined(DISPLAY_LED_7SEG)
 		displayed_number = *(timer_array + (LENGTH_ARRAY-number_digit/DIGIT_FOR_NUMBER-1));
 #elif defined(DISPLAY_IN12)
@@ -207,12 +209,12 @@ void display_array(void)
 	/* для осуществления мигания точек нужно во время, когда переменная displayed_dot установлена, 
 	* добавить включение сегмента, определенного константой IND_DOT */
 	switch (number_digit){
-		case 0:
+		case 2:
 		case 3:
 			PORT_DISPLAY = byte_data;
 			break;
+		case 0:
 		case 1:
-		case 2:
 #ifdef COMMON_CATOD
 			PORT_DISPLAY = (!displayed_dot | !((mode == viewclock)|(mode == alarm)|(mode == notalarm)))?(byte_data | IND_DOT):byte_data;
 #endif /* COMMON_CATOD */

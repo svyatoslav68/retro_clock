@@ -61,6 +61,8 @@ int main(void)
 add_new_task_with_delay(comp_time_alarm, 500, 500);
 add_new_task_with_delay(blinking_digits, 2000,2000);
 add_new_task_with_delay(blinking_lamps, 5000, 5000);
+#elif defined(DISPLAY_LED_7SEG)
+init_timer_queue_with_tasks();
 #endif
 	/* Replace with your application code */
     while (1) 

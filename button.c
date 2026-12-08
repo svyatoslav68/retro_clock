@@ -58,13 +58,13 @@ void clicked_button2()
 			init_clock();
 			setmode(viewtimer);
 			break;
+		case viewtimer:
+			setmode(viewclock);
+			break;
 		case alarmtimer:
 			beeper_off();
 			init_clock();
 			setmode(viewtimer);
-			break;
-		case viewtimer:
-			setmode(counttimer);
 			break;
 		case setclockminutes:
 			setmode(setclockhours);
@@ -85,6 +85,12 @@ void clicked_button2()
 #endif
 			break;
 		case setalarmhours:
+			setmode(setalarm_on);
+#if defined(DISPLAY_LED_7SEG)
+			next_flash_digit();
+#endif
+			break;
+		case setalarm_on:
 			setmode(setalarmminutes);
 #if defined(DISPLAY_LED_7SEG)
 			next_flash_digit();
@@ -97,7 +103,13 @@ void clicked_button2()
 #endif
 			break;
 		case settimerhours:
-			setmode(settimerminutes);
+			setmode(settimer_on);
+#if defined(DISPLAY_LED_7SEG)
+			next_flash_digit();
+#endif
+			break;	
+		case settimer_on:
+			setmode(settimerminutes);	
 #if defined(DISPLAY_LED_7SEG)
 			next_flash_digit();
 #endif
@@ -162,6 +174,7 @@ void long_pressed_button()
 			break;
 		case setalarmminutes:
 		case setalarmhours:
+		case setalarm_on:
 			setmode(viewalarm);
 			disable_encoder();
 			save_alarm_to_eeprom();
@@ -171,6 +184,7 @@ void long_pressed_button()
 			break;
 		case settimerminutes:
 		case settimerhours:
+		case settimer_on:
 			setmode(viewtimer);
 			disable_encoder();
 			save_timer_to_eeprom();
