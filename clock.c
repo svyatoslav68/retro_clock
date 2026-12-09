@@ -27,6 +27,7 @@ extern uint8_t eeprom_alarm[LENGTH_ARRAY];
 extern uint8_t eeprom_timer[LENGTH_ARRAY];
 
 extern typemode  mode;
+extern uint8_t displayed_dot;
 
 volatile uint8_t flags = 0x00;
 
@@ -173,6 +174,10 @@ void change_alarm_hour(int8_t direct){
 	}
 }
 
+void change_alarm_on(int8_t direct){
+	displayed_dot ^= 0x01;
+}
+
 void change_timer_minute(int8_t direct){
 	*(timer_array + 1) += direct;
 	if (*(timer_array + 1) == 60) {
@@ -192,6 +197,11 @@ void change_timer_hour(int8_t direct){
 		*(timer_array) =23;
 	}
 }
+
+void change_timer_on(int8_t direct){
+	displayed_dot ^= 0x02;
+}
+
 void comp_time_alarm(){
 	if (flags & (1 << FLAG_ALARM)){
 		if(mode == viewclock_waitalarm){
@@ -217,7 +227,8 @@ void setmode(typemode newmode){
 	/* ѕри установке нового режима, если этот новый режим counttimer, то
 	   между часами и единицами светитс€ только верхн€€ лампа. ¬о всех 
 	   других режимах свет€тс€ обе лампы. */
-	if ((newmode == viewclock_waitalarm)||(newmode == viewclock_waittimer)){
+	if ((newmode == viewclock_waitalarm)||(newmode == viewclock_waittimer) ||
+		(newmode == setalarm_on) || (newmode == settimer_on)){
 #if defined(DISPLAY_IN12)
 		PORT_BLINKING |= (1 << BLINK_DIGIT_HOURS) | (1 << BLINK_DIGIT_MINUTES) |\
 			(1 << BLINK_LAMP_TOP) | (1 << BLINK_LAMP_BOTTOM);

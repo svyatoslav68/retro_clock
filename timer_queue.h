@@ -28,7 +28,9 @@ typedef struct {
 
 queue_node_t pop_task();
 void init_timer_queue();
+#if defined(DISPLAY_LED_7SEG)
 void init_timer_queue_with_tasks();
+#endif
 void delete_task_from_queue(const TPTR task);
 void add_new_task(const queue_node_t new_task);
 void add_task_with_repeat(const queue_node_t node);

@@ -34,6 +34,7 @@ void init_timer_queue()
 	timer_tasks.size = 0;
 }
 
+#if defined(DISPLAY_LED_7SEG)
 void init_timer_queue_with_tasks()
 {
 	const queue_node_t display_task = {display_array, 30, 30};
@@ -56,6 +57,7 @@ void init_timer_queue_with_tasks()
 	/* Восстанавливаем содержимое регистра флагов прерываний */
 	TIMSK = tmp_TIMSK;
 }
+#endif
 
 uint8_t parent(const uint8_t i) {
 	if (i > 0)

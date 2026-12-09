@@ -47,8 +47,10 @@ void change_minute(int8_t);
 void change_hour(int8_t);
 void change_alarm_minute(int8_t direct);
 void change_alarm_hour(int8_t direct);
+void change_alarm_on(int8_t direct);
 void change_timer_minute(int8_t direct);
 void change_timer_hour(int8_t direct);
+void change_timer_on(int8_t direct);
 void comp_time_alarm();
 
 

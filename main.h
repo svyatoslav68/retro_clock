@@ -1,8 +1,8 @@
 #ifndef MAIN_H
 #define MAIN_H
 
-#define DISPLAY_LED_7SEG
-//#define DISPLAY_IN12
+//#define DISPLAY_LED_7SEG
+#define DISPLAY_IN12
 
 /* Определение режима отладки */
 //#define DEBUG_INT0

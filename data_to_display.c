@@ -5,6 +5,7 @@
 #include "button.h"
 #include "encoder.h"
 #include "clock.h"
+#include "out_to_serial.h"
 #include "data_to_display.h"
 
 volatile uint8_t data_for_display[LENGTH_ARRAY] = {1,45};
@@ -15,7 +16,8 @@ extern const typemode  mode;
 uint8_t mask_digits = 0x00; // Маска, биты соответстующие отображаемым разрядам равны "1"
 volatile uint8_t flash_digit = 0;
 volatile int8_t number_flash_digit = -1; // Номер мигающего разряда
-volatile uint8_t displayed_dot = 0;
+volatile uint8_t displayed_dot = 0;      // Установленный в "1" младший бит(0-вой), показывает, что светится нижняя точка
+                                         // Установленный в "1" 1-й бит, показывает что светится верхняя точка
 
 extern uint8_t digits[];
 #if defined(DISPLAY_LED_7SEG)
@@ -146,6 +148,8 @@ void display_array(void)
 	//PORT_TEST |= (1 << ONE_PIN_TEST3);
 	switch (mode){
 	 case viewclock:
+	 case viewclock_waitalarm:
+	 case viewclock_waittimer:
 	 case setclockminutes:
 	 case setclockhours:
 	 case alarm:
@@ -214,14 +218,43 @@ void display_array(void)
 			PORT_DISPLAY = byte_data;
 			break;
 		case 0:
-		case 1:
 #ifdef COMMON_CATOD
-			PORT_DISPLAY = (!displayed_dot | !((mode == viewclock)|(mode == alarm)|(mode == notalarm)))?(byte_data | IND_DOT):byte_data;
+			if ((mode == viewclock_waitalarm) || (mode == viewclock_waittimer) || 
+			(mode == setalarm_on) || (mode == settimer_on) ){
+				PORT_DISPLAY = (displayed_dot & 0x01)?(byte_data | IND_DOT):byte_data;
 #endif /* COMMON_CATOD */
 #ifdef COMMON_ANOD
-			PORT_DISPLAY = (!displayed_dot | !((mode == viewclock)|(mode == alarm)|(mode == notalarm)))?(byte_data & IND_DOT):byte_data;
+				PORT_DISPLAY = (displayed_dot & 0x01)?(byte_data & IND_DOT):byte_data;
 #endif /* COMMON_ANOD */
+			}
+			else {
+#ifdef COMMON_CATOD
+				PORT_DISPLAY = byte_data | IND_DOT;
+#endif /* COMMON_CATOD */
+#ifdef COMMON_ANOD
+				PORT_DISPLAY = byte_data | IND_DOT;
+#endif /* COMMON_ANOD */
+			}
+			else {
+#ifdef COMMON_CATOD
+				PORT_DISPLAY = byte_data | IND_DOT;
+#endif /* COMMON_CATOD */
+#ifdef COMMON_ANOD
+				PORT_DISPLAY = byte_data | IND_DOT;
+#endif /* COMMON_ANOD */
+			}
 			break;
+		case 1:
+			if ((mode == viewclock_waitalarm) || (mode == viewclock_waittimer) || 
+			(mode == setalarm_on) || (mode == settimer_on) ){
+#ifdef COMMON_CATOD
+		 PORT_DISPLAY = (displayed_dot & 0x02)?(byte_data | IND_DOT):byte_data;
+#endif /* COMMON_CATOD */
+#ifdef COMMON_ANOD
+		 PORT_DISPLAY = (displayed_dot & 0x02)?(byte_data & IND_DOT):byte_data;
+#endif /* COMMON_ANOD */
+			}
+		 break;
 		default:
 			;
 	}
@@ -231,6 +264,7 @@ void display_array(void)
 		number_digit = 0;
 #elif defined(DISPLAY_IN12)
 	output_word(displayed_number);
+	//blinking_lamps();
 #endif
 	//PORT_TEST &= ~(1 << ONE_PIN_TEST3);
 }
@@ -245,9 +279,16 @@ void blinking_lamps(void){
  * функции из диспетчера задач.
  * В функции выводы портов, к которым подключены лампы меняют свое состояние 
  * на противоположное. */
-	if ((mode == viewclock) || (mode == counttimer)){
+	if ((mode == viewclock_waitalarm) || (mode == viewclock_waittimer) ||
+	     (mode == viewclock) || (mode == viewtimer)) { //||
+		 //(mode == settimer_on) || (mode == setalarm_on)){
 		PORT_BLINKING ^= (1 << BLINK_LAMP_TOP) | (1 << BLINK_LAMP_BOTTOM);	
 	}
+	if ((mode == setalarm_on) && (displayed_dot & 0x01)) 
+		PORT_BLINKING ^= (1 << BLINK_LAMP_TOP) | (1 << BLINK_LAMP_BOTTOM);
+	if ((mode == settimer_on) && (displayed_dot & 0x02))
+		PORT_BLINKING ^= (1 << BLINK_LAMP_TOP) | (1 << BLINK_LAMP_BOTTOM);
+			
 }
 
 void blinking_digits(void){

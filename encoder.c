@@ -12,8 +12,8 @@
 #include "test.h"
 
 extern const typemode  mode;
-int8_t count_encoder = 0; /* счетчик, который накручен енкодером */
-extern int8_t displayed_number;
+//int8_t count_encoder = 0; /* счетчик, который накручен енкодером */
+//extern int8_t displayed_number;
 
 void init_encoder(){
 	DDR_ENCODER &= ~(1 << ENCODER_CHANNEL_A) | (1 << ENCODER_CHANNEL_B);
@@ -50,7 +50,7 @@ void reading_encoder(){
 	static uint8_t encoder_byte = 0x00;   /* Байт, состоящих из четырех пар принятых бит */
 	register uint8_t current_pair_bits = 0;
 	if ((mode == setalarmminutes) || (mode == setalarmhours) || (mode == setclockminutes) || (mode == setclockhours)
-		|| (mode == settimerminutes) || (mode == settimerhours)){
+		|| (mode == settimerminutes) || (mode == settimerhours) || (mode == setalarm_on) || (mode == settimer_on)){
 		//stop_timer1();
 		current_pair_bits = 
 		  ((PIN_ENCODER & (1 << ENCODER_CHANNEL_A)) >> ENCODER_CHANNEL_A) | (((PIN_ENCODER & (1 << ENCODER_CHANNEL_B)) >> ENCODER_CHANNEL_B) << 1);
@@ -101,6 +101,12 @@ void reading_encoder(){
 							case setalarmhours:
 								change_alarm_hour(direct_change);
 								break;	
+							case setalarm_on:
+								change_alarm_on(direct_change);
+								break;
+							case settimer_on:
+								change_timer_on(direct_change);
+								break;
 							case settimerminutes:
 								change_timer_minute(direct_change);
 								break;

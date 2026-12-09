@@ -47,6 +47,10 @@ int main(void)
 	init_clock();
 	init_beeper();
 	init_port_button();
+#if defined(DISPLAY_IN12)
+	init_serial_port();
+	init_blinking();
+#endif 
 	init();
 	init_encoder();
 	init_task_queue();
@@ -60,7 +64,7 @@ int main(void)
 #if defined(DISPLAY_IN12)
 add_new_task_with_delay(comp_time_alarm, 500, 500);
 add_new_task_with_delay(blinking_digits, 2000,2000);
-add_new_task_with_delay(blinking_lamps, 5000, 5000);
+add_new_task_with_delay(blinking_lamps, 3000, 3000);
 #elif defined(DISPLAY_LED_7SEG)
 init_timer_queue_with_tasks();
 #endif

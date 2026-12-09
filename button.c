@@ -26,6 +26,7 @@
 #define FLAG_LONGTIME_BUTTON 1
 
 static uint8_t flags_button = 0x00;
+extern uint8_t displayed_dot;
 
 
 ISR (INT1_vect)
@@ -51,6 +52,8 @@ void clicked_button2()
 	switch (mode)
 	{
 		case viewclock:
+		case viewclock_waitalarm:
+		case viewclock_waittimer:
 		case notalarm:
 			setmode(viewalarm);
 			break;
@@ -59,7 +62,17 @@ void clicked_button2()
 			setmode(viewtimer);
 			break;
 		case viewtimer:
-			setmode(viewclock);
+			if (displayed_dot & 0x01) {
+				setmode(viewclock_waitalarm);
+			}
+			else {
+				if (displayed_dot & 0x02) {
+					setmode(viewclock_waittimer);
+				}
+				else {
+					setmode(viewclock);
+				}
+			}
 			break;
 		case alarmtimer:
 			beeper_off();
@@ -175,7 +188,10 @@ void long_pressed_button()
 		case setalarmminutes:
 		case setalarmhours:
 		case setalarm_on:
-			setmode(viewalarm);
+			if (displayed_dot & 0x01)
+				setmode(viewclock_waitalarm);
+			else
+				setmode(viewalarm);
 			disable_encoder();
 			save_alarm_to_eeprom();
 #if defined(DISPLAY_LED_7SEG)
@@ -185,7 +201,10 @@ void long_pressed_button()
 		case settimerminutes:
 		case settimerhours:
 		case settimer_on:
-			setmode(viewtimer);
+			if (displayed_dot & 0x02)
+				setmode(viewclock_waittimer);
+			else
+				setmode(viewtimer);
 			disable_encoder();
 			save_timer_to_eeprom();
 #if defined(DISPLAY_LED_7SEG)
