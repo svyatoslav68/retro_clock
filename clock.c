@@ -227,8 +227,7 @@ void setmode(typemode newmode){
 	/* ѕри установке нового режима, если этот новый режим counttimer, то
 	   между часами и единицами светитс€ только верхн€€ лампа. ¬о всех 
 	   других режимах свет€тс€ обе лампы. */
-	if ((newmode == viewclock_waitalarm)||(newmode == viewclock_waittimer) ||
-		(newmode == setalarm_on) || (newmode == settimer_on)){
+	if ((newmode == viewclock_waitalarm)||(newmode == viewclock_waittimer)){
 #if defined(DISPLAY_IN12)
 		PORT_BLINKING |= (1 << BLINK_DIGIT_HOURS) | (1 << BLINK_DIGIT_MINUTES) |\
 			(1 << BLINK_LAMP_TOP) | (1 << BLINK_LAMP_BOTTOM);

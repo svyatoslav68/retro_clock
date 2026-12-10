@@ -18,6 +18,7 @@ volatile uint8_t flash_digit = 0;
 volatile int8_t number_flash_digit = -1; // Номер мигающего разряда
 volatile uint8_t displayed_dot = 0;      // Установленный в "1" младший бит(0-вой), показывает, что светится нижняя точка
                                          // Установленный в "1" 1-й бит, показывает что светится верхняя точка
+volatile uint8_t var_displayed_dot = 0;
 
 extern uint8_t digits[];
 #if defined(DISPLAY_LED_7SEG)
@@ -136,8 +137,7 @@ void init_blinking(){
 } 
 #endif
 
-void display_array(void)
-{
+void display_array(void){
 	displayed_number = 0;
 #if defined(DISPLAY_LED_7SEG)
 	static uint8_t number_digit = 0; // Номер отображаемого разряда
@@ -218,13 +218,13 @@ void display_array(void)
 			PORT_DISPLAY = byte_data;
 			break;
 		case 0:
+		if ((mode == viewclock) || (mode == viewclock_waitalarm) || (mode == viewclock_waittimer) ||
+		(mode == setalarm_on) || (mode == settimer_on) ){
 #ifdef COMMON_CATOD
-			if ((mode == viewclock_waitalarm) || (mode == viewclock_waittimer) || 
-			(mode == setalarm_on) || (mode == settimer_on) ){
-				PORT_DISPLAY = (displayed_dot & 0x01)?(byte_data | IND_DOT):byte_data;
+				PORT_DISPLAY = (var_displayed_dot & 0x01)?(byte_data | IND_DOT):byte_data;
 #endif /* COMMON_CATOD */
 #ifdef COMMON_ANOD
-				PORT_DISPLAY = (displayed_dot & 0x01)?(byte_data & IND_DOT):byte_data;
+				PORT_DISPLAY = (var_displayed_dot & 0x01)?(byte_data & IND_DOT):byte_data;
 #endif /* COMMON_ANOD */
 			}
 			else {
@@ -232,26 +232,26 @@ void display_array(void)
 				PORT_DISPLAY = byte_data | IND_DOT;
 #endif /* COMMON_CATOD */
 #ifdef COMMON_ANOD
-				PORT_DISPLAY = byte_data | IND_DOT;
-#endif /* COMMON_ANOD */
-			}
-			else {
-#ifdef COMMON_CATOD
-				PORT_DISPLAY = byte_data | IND_DOT;
-#endif /* COMMON_CATOD */
-#ifdef COMMON_ANOD
-				PORT_DISPLAY = byte_data | IND_DOT;
+				PORT_DISPLAY = byte_data & IND_DOT;
 #endif /* COMMON_ANOD */
 			}
 			break;
 		case 1:
-			if ((mode == viewclock_waitalarm) || (mode == viewclock_waittimer) || 
+			if ((mode == viewclock) || (mode == viewclock_waitalarm) || (mode == viewclock_waittimer) || 
 			(mode == setalarm_on) || (mode == settimer_on) ){
 #ifdef COMMON_CATOD
-		 PORT_DISPLAY = (displayed_dot & 0x02)?(byte_data | IND_DOT):byte_data;
+		 PORT_DISPLAY = (var_displayed_dot & 0x02)?(byte_data | IND_DOT):byte_data;
 #endif /* COMMON_CATOD */
 #ifdef COMMON_ANOD
-		 PORT_DISPLAY = (displayed_dot & 0x02)?(byte_data & IND_DOT):byte_data;
+		 PORT_DISPLAY = (var_displayed_dot & 0x02)?(byte_data & IND_DOT):byte_data;
+#endif /* COMMON_ANOD */
+			}
+			else {
+#ifdef COMMON_CATOD
+				PORT_DISPLAY = byte_data | IND_DOT;
+#endif /* COMMON_CATOD */
+#ifdef COMMON_ANOD
+				PORT_DISPLAY = byte_data & IND_DOT;
 #endif /* COMMON_ANOD */
 			}
 		 break;
@@ -261,17 +261,20 @@ void display_array(void)
 	PORT_DIGITS &= ~mask_digits;
 	PORT_DIGITS |= ((1 << (number_digit + PORT_DIGIT_0)) & flash_digit);	
 	if (++number_digit == NUMBER_DIGIT)
-		number_digit = 0;
+		number_digit = 0; 
 #elif defined(DISPLAY_IN12)
 	output_word(displayed_number);
 	//blinking_lamps();
-#endif
+#endif //DISPLAY_LED_7SEG
 	//PORT_TEST &= ~(1 << ONE_PIN_TEST3);
 }
 
 #if defined(DISPLAY_LED_7SEG)
 void flash_dot (){
-	displayed_dot ^= 0b00000011;
+	static uint8_t order = 1;
+	order = (++order)%2;
+	if (order)
+		var_displayed_dot = displayed_dot ^ 0b00000011;
 }
 #elif defined(DISPLAY_IN12)
 void blinking_lamps(void){
@@ -281,7 +284,7 @@ void blinking_lamps(void){
  * на противоположное. */
 	if ((mode == viewclock_waitalarm) || (mode == viewclock_waittimer) ||
 	     (mode == viewclock) || (mode == viewtimer)) { //||
-		 //(mode == settimer_on) || (mode == setalarm_on)){
+		 //(mode == settimer_on) || (mode == setalarm_on))
 		PORT_BLINKING ^= (1 << BLINK_LAMP_TOP) | (1 << BLINK_LAMP_BOTTOM);	
 	}
 	if ((mode == setalarm_on) && (displayed_dot & 0x01)) 
@@ -311,6 +314,6 @@ void blinking_digits(void){
 			PORT_BLINKING |= (1 << BLINK_DIGIT_MINUTES) | (1 << BLINK_DIGIT_HOURS);
 	}
 }
-#endif
+#endif // DISPLAY_IN12
 
 
