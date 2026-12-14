@@ -10,8 +10,8 @@
 
 //#define FLAG_BUTTON 1
 
-#define DELAY_ANTIDREBEZG 300
-#define TIME_LONG_PRESS_BUTTON (10UL*2000UL) /* Продолжительность нажатия на кнопку, считающееся длительным. 1500 mc */
+#define DELAY_ANTIDREBEZG (10UL*30UL)
+#define TIME_LONG_PRESS_BUTTON (10UL*1500UL) /* Продолжительность нажатия на кнопку, считающееся длительным. 1500 mc */
 
 #if defined(__AVR_ATmega16A__) || defined(__AVR_ATmega8A__)
 #define DIRECT_BUTTONS DDRD

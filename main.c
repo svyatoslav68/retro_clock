@@ -13,26 +13,36 @@
 #include "ctrl_timer.h"
 #include "clock.h"
 #include "encoder.h"
-#include "init2_test.h"
 #include "button.h"
 #include "beeper.h"
 #include "test.h"
 #include "timer_queue.h"
+#if defined(DISPLAY_IN12)
+#include "out_to_serial.h"
+#endif
 
 //extern  int8_t number_flash_digit; // Номер мигающего разряда
 volatile typemode  mode = viewclock;
+/* mode объявлена в следующих файлах:
+		button.c	:const in functions clicked_button2() and long_pressed_button()
+		clock.c		:
+		data_to_display.c :const
+		encoder.c	:const
+		*/
 
 
-void init() {
-	/* Установка портов ввода/вывода */
-	//DIRECT_LEDS_PINBOARD = 0x0F; /* Младшие разряды на ввод, старшие на вывод */
-	//PORT_LEDS_PINBOARD = 0x0F; /* Подтягиваем вводные разряды порта */
+void init_ext_interrupt() {
 	/* Установка параметров внешних прерываний */
+	/* INT1 используется для подключения кнопки */
 	MCUCR |= (1 << ISC10); // Срабатывание по каждому фронту от кнопки
 	MCUCR &= ~(1 << ISC11);
-	MCUCSR |= (1 << ISC2); // Срабатывание по спаду от датчика секундных импульсов
-	GIFR |= (1 << INTF1)|(1 << INTF2);
-	GICR |= (1 << INT1)|(1 <<INT2);
+	/* На вход INT0 подается генератор секундных импульсов */
+	MCUCR &= ~(1 << ISC00); // Срабатывание по спаду от датчика секундных импульсов
+	MCUCR |= (1 << ISC01);
+	//MCUCSR |= (1 << ISC2); // Срабатывание по спаду от датчика секундных импульсов
+	GIFR |= (1 << INTF1)|(1 << INTF0);
+	GICR |= (1 << INT1);//|(1 <<INT0);
+	GICR &= ~(1 <<INT0);
 	SEI_M16;
 }
 
@@ -47,11 +57,13 @@ int main(void)
 	init_clock();
 	init_beeper();
 	init_port_button();
+	init_port_input_sec();
 #if defined(DISPLAY_IN12)
 	init_serial_port();
 	init_blinking();
+	display_array();
 #endif 
-	init();
+	init_ext_interrupt();
 	init_encoder();
 	init_task_queue();
 	init_timer_queue();

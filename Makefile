@@ -37,7 +37,7 @@ OBJECTS=$(addprefix $(DEST_DIR)/,$(SOURCES:.c=.o))
 MCU=atmega16a
 
 # Флаги компилятора
-CFLAGS = -mmcu=$(MCU) -Wall -ggdb -std=c99 -Os -D F_CPU=20000000UL#-Werror
+CFLAGS = -mmcu=$(MCU) -Wall -ggdb -std=c99 -Os -D F_CPU=8000000UL#-Werror
 LDFLAGS = -mmcu=$(MCU) -ggdb -Os -Wall #-Werror
 
 all:$(TARGET)

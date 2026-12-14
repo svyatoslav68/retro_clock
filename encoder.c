@@ -12,6 +12,7 @@
 #include "test.h"
 
 extern const typemode  mode;
+
 //int8_t count_encoder = 0; /* счетчик, который накручен енкодером */
 //extern int8_t displayed_number;
 
@@ -49,8 +50,7 @@ void reading_encoder(){
 	//PORT_TEST |= (1 << ONE_PIN_TEST2);
 	static uint8_t encoder_byte = 0x00;   /* Байт, состоящих из четырех пар принятых бит */
 	register uint8_t current_pair_bits = 0;
-	if ((mode == setalarmminutes) || (mode == setalarmhours) || (mode == setclockminutes) || (mode == setclockhours)
-		|| (mode == settimerminutes) || (mode == settimerhours) || (mode == setalarm_on) || (mode == settimer_on)){
+	if (mode & (1 << SETTINGS_BIT)){
 		//stop_timer1();
 		current_pair_bits = 
 		  ((PIN_ENCODER & (1 << ENCODER_CHANNEL_A)) >> ENCODER_CHANNEL_A) | (((PIN_ENCODER & (1 << ENCODER_CHANNEL_B)) >> ENCODER_CHANNEL_B) << 1);

@@ -18,11 +18,11 @@
 #define FLAG_TIMER 2
 #define FLAG_NOTTIMER 3
 
-volatile int8_t clock_array[LENGTH_ARRAY] = {7, 30};
+volatile int8_t clock_array[LENGTH_ARRAY] = {7, 30, 0};
 //volatile uint8_t byte_minutes = 0x00;
-volatile int8_t alarm_array[LENGTH_ARRAY] = {12, 22};
+volatile int8_t alarm_array[LENGTH_ARRAY] = {12, 22, 0};
 //volatile uint8_t byte_minutes_alarm = 0x00;
-volatile int8_t timer_array[LENGTH_ARRAY] = {0, 10};
+volatile int8_t timer_array[LENGTH_ARRAY] = {0, 10, 0};
 extern uint8_t eeprom_alarm[LENGTH_ARRAY];
 extern uint8_t eeprom_timer[LENGTH_ARRAY];
 
@@ -32,8 +32,13 @@ extern uint8_t displayed_dot;
 volatile uint8_t flags = 0x00;
 
 void init_port_timer(){
-	DIRECT_CTRL_TIMER &= ~((1 << PIN_ON_TIMER_MINUTE)|(1 << PIN_ON_TIMER_SECUNDA));
-	PORT_CTRL_TIMER |= (1 << PIN_ON_TIMER_MINUTE)|(1 << PIN_ON_TIMER_SECUNDA);
+	DIRECT_CTRL_TIMER &= ~(1 << PIN_CLOCK_TIMER);
+	PORT_CTRL_TIMER |= (1 << PIN_CLOCK_TIMER);
+}
+
+void init_port_input_sec(){
+	DIRECT_PORT_SEC &= ~(1 << PIN_SEC);
+	PORT_SEC |= (1 << PIN_SEC);
 }
 
 void init_clock(){
@@ -51,7 +56,7 @@ void save_alarm_to_eeprom(){
 void save_timer_to_eeprom(){
 	/* «апоминание установленного значени€ в EEPROM.
 	«апоминание происходит только, если запоминаемое значение отличаетс€ от уже запомненного */
-	uint8_t old_timer_array[LENGTH_ARRAY] = {0, 0};
+	uint8_t old_timer_array[LENGTH_ARRAY] = {0, 0, 0};
 	eeprom_read_block((void *)old_timer_array, (void *)eeprom_timer, LENGTH_ARRAY);
 	for (uint8_t i = 0; i < LENGTH_ARRAY; i++) {
 		if (old_timer_array[i] != timer_array[i]){
@@ -75,7 +80,7 @@ void start_timer1(){
 
 ISR(TIMER1_COMPA_vect) {
 	PORT_TEST |= (1 << ONE_PIN_TEST1);
-	if ((mode != setclockminutes)&&(mode != setclockhours)) {
+	if (mode & (1 << COUNT_CLOCK_BIT)) {
 	/*  —чЄт времени происходит в всех режимах кроме режимов установки времени */
 		//inc_clock_minute();
 		if (++*(clock_array + 1) == 60) {
@@ -94,8 +99,8 @@ ISR(TIMER1_COMPA_vect) {
 			flags |= (1 <<FLAG_NOTALARM);
 		}
 	}
-	if ((mode == viewclock_waittimer) &&
-		!(PIN_CTRL_TIMER & (1 << PIN_ON_TIMER_MINUTE))) {
+	//if ((mode & (1 << COUNT_TIMER_BIT)) && 	(PIN_CTRL_TIMER & (1 << PIN_CLOCK_TIMER))) {
+	if ((mode & (1 << COUNT_TIMER_BIT)) && 	(PINC & (1 << PINC6))) {
 		/* dec_timer_minute(); */
 		if (--*(timer_array + 1) == -1) {
 			*(timer_array + 1) = 59;
@@ -115,11 +120,11 @@ ISR(TIMER1_COMPA_vect) {
 #endif
 }
 
-ISR(INT2_vect) {
+ISR(INT0_vect) {
 	/* ƒл€ того чтобы таймер считал каждую секунду, нужно секундный генератор 
 	 * подать на вход прерывани€. ‘ункци€ будет выполн€тьс€ каждую секунду */
-	if ((mode == viewclock_waittimer) &&
-		 !(PIN_CTRL_TIMER & (1 << PIN_ON_TIMER_SECUNDA))) {
+	if ((mode & (1 << COUNT_TIMER_BIT)) &&
+		 !(PIN_CTRL_TIMER & (1 << PIN_CLOCK_TIMER))) {
 		if (--*(timer_array + 1) == -1) {
 			*(timer_array + 1) = 59;
 			if (--(*timer_array) == -1)	{
@@ -131,6 +136,9 @@ ISR(INT2_vect) {
 			flags |= (1 << FLAG_TIMER);
 			flags &= ~(1 << FLAG_NOTTIMER);
 		}
+#if defined(DISPLAY_IN12)
+		display_array();
+#endif
     }
 }
 
@@ -175,7 +183,8 @@ void change_alarm_hour(int8_t direct){
 }
 
 void change_alarm_on(int8_t direct){
-	displayed_dot ^= 0x01;
+	*(alarm_array + 2) += direct;
+	*(alarm_array + 2) %= 2;
 }
 
 void change_timer_minute(int8_t direct){
@@ -199,26 +208,31 @@ void change_timer_hour(int8_t direct){
 }
 
 void change_timer_on(int8_t direct){
-	displayed_dot ^= 0x02;
+	*(timer_array + 2) += direct;
+	*(timer_array + 2) %= 2;
 }
 
 void comp_time_alarm(){
 	if (flags & (1 << FLAG_ALARM)){
-		if(mode == viewclock_waitalarm){
+        flags &= ~(1 << FLAG_ALARM);
+		if(mode & (1 << COUNT_ALARM_BIT)){
 			beeper_on();
 			setmode(alarm);
 		}
 	}
 	if (flags & (1 << FLAG_NOTALARM)){
-		if((mode == notalarm) || (mode == alarm)){
+        flags &= ~(1 << FLAG_NOTALARM);
+		if(mode == notalarm) {
 			 beeper_off();
 			 setmode(viewclock);
 		}
 	}
 	if (flags & (1 << FLAG_TIMER)){
-		beeper_on();
 		flags &= ~(1 << FLAG_TIMER);
-		setmode(alarmtimer);
+        if (mode & (1 << COUNT_TIMER_BIT)){
+            beeper_on();
+            setmode(alarmtimer);
+        }
 	}
 }
 
@@ -227,7 +241,7 @@ void setmode(typemode newmode){
 	/* ѕри установке нового режима, если этот новый режим counttimer, то
 	   между часами и единицами светитс€ только верхн€€ лампа. ¬о всех 
 	   других режимах свет€тс€ обе лампы. */
-	if ((newmode == viewclock_waitalarm)||(newmode == viewclock_waittimer)){
+	if (newmode & (1 << ALTERNATING_FLASHING_LAMPS_BIT)){
 #if defined(DISPLAY_IN12)
 		PORT_BLINKING |= (1 << BLINK_DIGIT_HOURS) | (1 << BLINK_DIGIT_MINUTES) |\
 			(1 << BLINK_LAMP_TOP) | (1 << BLINK_LAMP_BOTTOM);
@@ -235,6 +249,12 @@ void setmode(typemode newmode){
 #elif defined(DISPLAY_LED_7SEG)
 		displayed_dot = 0b00000001;
 #endif
+	}
+	if (newmode & (1 << COUNT_TIMER_BIT)) {
+		GICR |= (1 <<INT0);
+	}
+	else {
+		GICR &= ~(1 <<INT0);
 	}
 	else {
 #if defined(DISPLAY_IN12)
@@ -245,4 +265,7 @@ void setmode(typemode newmode){
 #endif
 	}
 	mode = newmode;
+#if defined(DISPLAY_IN12)
+	display_array();
+#endif
 }

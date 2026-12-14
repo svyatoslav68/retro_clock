@@ -1,0 +1,80 @@
+----------------------------------------------------------------------------------------|
+| signal                 |    ATmega16A     |     ATmega8A          |    file           |
+----------------------------------------------------------------------------------------|
+| button for change mode |                                                              |   
+----------------------------------------------------------------------------------------|
+| DIRECT_BUTTONS         |  DDRD            |    DDRD               |  button.h         |
+| PORT_BUTTONS           |  PORTD           |    PORTD              |  button.h         |
+| PIN_BUTTON             |  PORTD3  INT1    |    PORTD3  INT1       |  button.h         |
+----------------------------------------------------------------------------------------|
+| On/Off beeper          |                                                              | 
+----------------------------------------------------------------------------------------|
+| DDR_BEEPER             |  DDRC            |    DDRC               |  beeper.h         |
+| PORT_BEEPER            |  PORTC           |    PORTC              |  beeper.h         |
+| PIN_BEEPER             |  PORTC0          |    PORTC0             |  beeper.h         |
+----------------------------------------------------------------------------------------|
+| For display                                                                           |
+----------------------------------------------------------------------------------------|
+| DDR_SERIAL             |  DDRA            |    DDRB               | out_to_serial.c   |
+| PORT_SERIAL            |  PORTA           |    PORTB              | out_to_serial.c   |
+| PIN_DATA_SERIAL        |  PORTA0          |    PORTB0             | out_to_serial.c   |
+| PIN_SYNC_SEIAL         |  PORTA1          |    PORTB1             | out_to_serial.c   |
+| PIN_TRIGGER_SERIAL     |  PORTA2          |    PORTB2             | out_to_serial.c   |
+| BLINK_DIGIT_HOURS      |  PORTA4          |    PORTB4             | data_to_display.h |
+| BLINK_DIGIT_MINUTE     |  PORTA5          |    PORTB5             | data_to_display.h |
+| BLINK_LAMP_TOP         |  PORTA6          |    PORTB6             | data_to_display.h |
+| BLINK_LAMP_BOTTOM      |  PORTA7          |    PORTB7             | data_to_display.h |
+----------------------------------------------------------------------------------------|
+| For encoder                                                                           |
+----------------------------------------------------------------------------------------|
+| DDR_ENCODER            |  DDRD            |    DDRD               | encoder.h         |
+| PORT_ENCODER           |  PORTD           |    PORTD              | encoder.h         |
+| PIN_ENCODER            |  PIND            |    PIND               | encoder.h         |
+| ENCODER_CHANNEL_A      |  PORTD1          |    PORTD1             | encoder.h         |
+| ENCODER_CHANNEL_B      |  PORTD0          |    PORTD0             | encoder.h         |
+|---------------------------------------------------------------------------------------|
+| Input second pulses    |                                                              |
+|---------------------------------------------------------------------------------------|
+| DIRECT_CTRL_TIMER      |  DDRC            |    DDRC               | clock.h           |
+| PORT_CTRL_TIMER        |  PORTC           |    PORTC              | clock.h           |
+| PIN_CTRL_TIMER         |  PINC            |    PINC               | clock.h           |
+| PIN_CLOCK_TIMER        |  PORTC5          |    PORTC5             | clock.h           |
+|                        |                  |                       |                   |
+| Pulses                 |  T1 PORTB1       |    T1 PORTD5          |                   |
+| DIRECT_PORT_SEC        |  DDRD            |    DDRDORTD5          | clock.h           |
+| PORT_SEC               |  PORTD           |    PORTD              | clock.h           |
+| PIN_SEC                |  PORTD2          |    PORTD2             | clock.h           |
+|---------------------------------------------------------------------------------------|
+
+-----------------------------------------------------------------------------------------
+| Registers              |    ATmega16A     |     ATmega8A          |    file           |
+-----------------------------------------------------------------------------------------
+| Timer0                                                                                |
+|                        |	   TCNT0        |	   TCNT0            | ctrl_timer.c      |
+|                        |     OCR0         |      OCR0             | ctrl_timer.c      |
+|                        |	   TCCR0        |	   TCCR0            | ctrl_timer.c      |
+|                        |	   TIFR         |	   TIFR             | ctrl_timer.c      |
+|                        |	   TIMSK        |	   TIMSK            | ctrl_timer.c      |
+|                        |                  |                       | timer_queue.c     |
+|                        |	   TCCR0        |	   TCCR0            | ctrl_timer.c      |
+|---------------------------------------------------------------------------------------|
+| Timer1                                                                                |
+|---------------------------------------------------------------------------------------|
+|                        | 	    TCNT1       |       TCNT1           | clock.c           |
+|                        |   	TCCR1B      |	    TCCR1B          | clock.c           |
+|                        |	    OCR1A       |	    OCR1A           | clock.c           |
+|                        |      OCR1B       |       OCR1B           | clock.c           |
+|                        |	    TIFRB       |	    TIFRB           | clock.c           |
+|                        |	    TIMSK       |	    TIMSK           | clock.c           |
+|                        |                  |                       | timer_queue.c     |
+|                        |	    TCCR1B      |	    TCCR1B          | clock.c           |
+|---------------------------------------------------------------------------------------|
+| INT1                                                                                  |
+|---------------------------------------------------------------------------------------|
+|                        |      GICR        |       GICR            | button.c          |
+|                        |      GIFR        |       GIFR            | main.c            |
+|                        |      MCUCR       |       MCUCR           | main.c            |
+|                        |
+|---------------------------------------------------------------------------------------|
+| Регистр прерываний     |      SREG        |       SREG            | RTOS.c            |
+

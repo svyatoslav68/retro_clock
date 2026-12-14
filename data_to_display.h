@@ -2,7 +2,7 @@
 #define DATA_TO_DISPLAY_H
 
 #include "main.h"
-#define LENGTH_ARRAY 2 /* Размер массива с отображаемыми числами */
+#define LENGTH_ARRAY 3 /* Размер массива с отображаемыми числами */
 #define DIGIT_FOR_NUMBER 2 /* Количество цифр для отображения числа */
 
 #ifdef DISPLAY_LED_7SEG

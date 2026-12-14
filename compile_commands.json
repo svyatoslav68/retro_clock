@@ -1,1 +1,211 @@
-[]
+[
+  {
+    "file": "main.c",
+    "arguments": [
+      "/usr/bin/avr-gcc",
+      "-mmcu=atmega16a",
+      "-Wall",
+      "-ggdb",
+      "-std=c99",
+      "-Os",
+      "-D",
+      "F_CPU=20000000UL",
+      "-c",
+      "-o",
+      "Debug/main.o",
+      "main.c"
+    ],
+    "directory": "/home/slava/Net_Projects/AVR/retro_clock",
+    "output": "Debug/main.o"
+  },
+  {
+    "file": "data_to_display.c",
+    "arguments": [
+      "/usr/bin/avr-gcc",
+      "-mmcu=atmega16a",
+      "-Wall",
+      "-ggdb",
+      "-std=c99",
+      "-Os",
+      "-D",
+      "F_CPU=20000000UL",
+      "-c",
+      "-o",
+      "Debug/data_to_display.o",
+      "data_to_display.c"
+    ],
+    "directory": "/home/slava/Net_Projects/AVR/retro_clock",
+    "output": "Debug/data_to_display.o"
+  },
+  {
+    "file": "encoder.c",
+    "arguments": [
+      "/usr/bin/avr-gcc",
+      "-mmcu=atmega16a",
+      "-Wall",
+      "-ggdb",
+      "-std=c99",
+      "-Os",
+      "-D",
+      "F_CPU=20000000UL",
+      "-c",
+      "-o",
+      "Debug/encoder.o",
+      "encoder.c"
+    ],
+    "directory": "/home/slava/Net_Projects/AVR/retro_clock",
+    "output": "Debug/encoder.o"
+  },
+  {
+    "file": "clock.c",
+    "arguments": [
+      "/usr/bin/avr-gcc",
+      "-mmcu=atmega16a",
+      "-Wall",
+      "-ggdb",
+      "-std=c99",
+      "-Os",
+      "-D",
+      "F_CPU=20000000UL",
+      "-c",
+      "-o",
+      "Debug/clock.o",
+      "clock.c"
+    ],
+    "directory": "/home/slava/Net_Projects/AVR/retro_clock",
+    "output": "Debug/clock.o"
+  },
+  {
+    "file": "beeper.c",
+    "arguments": [
+      "/usr/bin/avr-gcc",
+      "-mmcu=atmega16a",
+      "-Wall",
+      "-ggdb",
+      "-std=c99",
+      "-Os",
+      "-D",
+      "F_CPU=20000000UL",
+      "-c",
+      "-o",
+      "Debug/beeper.o",
+      "beeper.c"
+    ],
+    "directory": "/home/slava/Net_Projects/AVR/retro_clock",
+    "output": "Debug/beeper.o"
+  },
+  {
+    "file": "button.c",
+    "arguments": [
+      "/usr/bin/avr-gcc",
+      "-mmcu=atmega16a",
+      "-Wall",
+      "-ggdb",
+      "-std=c99",
+      "-Os",
+      "-D",
+      "F_CPU=20000000UL",
+      "-c",
+      "-o",
+      "Debug/button.o",
+      "button.c"
+    ],
+    "directory": "/home/slava/Net_Projects/AVR/retro_clock",
+    "output": "Debug/button.o"
+  },
+  {
+    "file": "ctrl_timer.c",
+    "arguments": [
+      "/usr/bin/avr-gcc",
+      "-mmcu=atmega16a",
+      "-Wall",
+      "-ggdb",
+      "-std=c99",
+      "-Os",
+      "-D",
+      "F_CPU=20000000UL",
+      "-c",
+      "-o",
+      "Debug/ctrl_timer.o",
+      "ctrl_timer.c"
+    ],
+    "directory": "/home/slava/Net_Projects/AVR/retro_clock",
+    "output": "Debug/ctrl_timer.o"
+  },
+  {
+    "file": "eeprom_values.c",
+    "arguments": [
+      "/usr/bin/avr-gcc",
+      "-mmcu=atmega16a",
+      "-Wall",
+      "-ggdb",
+      "-std=c99",
+      "-Os",
+      "-D",
+      "F_CPU=20000000UL",
+      "-c",
+      "-o",
+      "Debug/eeprom_values.o",
+      "eeprom_values.c"
+    ],
+    "directory": "/home/slava/Net_Projects/AVR/retro_clock",
+    "output": "Debug/eeprom_values.o"
+  },
+  {
+    "file": "RTOS.c",
+    "arguments": [
+      "/usr/bin/avr-gcc",
+      "-mmcu=atmega16a",
+      "-Wall",
+      "-ggdb",
+      "-std=c99",
+      "-Os",
+      "-D",
+      "F_CPU=20000000UL",
+      "-c",
+      "-o",
+      "Debug/RTOS.o",
+      "RTOS.c"
+    ],
+    "directory": "/home/slava/Net_Projects/AVR/retro_clock",
+    "output": "Debug/RTOS.o"
+  },
+  {
+    "file": "out_to_serial.c",
+    "arguments": [
+      "/usr/bin/avr-gcc",
+      "-mmcu=atmega16a",
+      "-Wall",
+      "-ggdb",
+      "-std=c99",
+      "-Os",
+      "-D",
+      "F_CPU=20000000UL",
+      "-c",
+      "-o",
+      "Debug/out_to_serial.o",
+      "out_to_serial.c"
+    ],
+    "directory": "/home/slava/Net_Projects/AVR/retro_clock",
+    "output": "Debug/out_to_serial.o"
+  },
+  {
+    "file": "timer_queue.c",
+    "arguments": [
+      "/usr/bin/avr-gcc",
+      "-mmcu=atmega16a",
+      "-Wall",
+      "-ggdb",
+      "-std=c99",
+      "-Os",
+      "-D",
+      "F_CPU=20000000UL",
+      "-c",
+      "-o",
+      "Debug/timer_queue.o",
+      "timer_queue.c"
+    ],
+    "directory": "/home/slava/Net_Projects/AVR/retro_clock",
+    "output": "Debug/timer_queue.o"
+  }
+]

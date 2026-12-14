@@ -8,7 +8,7 @@
 #include "out_to_serial.h"
 #include "data_to_display.h"
 
-volatile uint8_t data_for_display[LENGTH_ARRAY] = {1,45};
+volatile uint8_t data_for_display[LENGTH_ARRAY] = {1,45,0};
 extern int8_t clock_array[LENGTH_ARRAY];
 extern int8_t alarm_array[LENGTH_ARRAY];
 extern int8_t timer_array[LENGTH_ARRAY];
@@ -56,7 +56,7 @@ void next_flash_digit(void) {
 	*  индикатора, то все идет к тому, чтобы следующими начинали мигать опять младшие
 	*  разряды. Функция может работать, если часы будут, например, отображать секунды
 	*  тогда LENGTH_ARRAY = 3 */ 
-		if (++number_flash_digit == LENGTH_ARRAY + 1)
+		if (++number_flash_digit == LENGTH_ARRAY)
 			number_flash_digit = 0;		
 }
 
@@ -74,7 +74,7 @@ void flash_digiting(void)
 	}
 	else {
 		if (flash_digit == mask_digits) {
-			if (number_flash_digit == LENGTH_ARRAY){
+			if (number_flash_digit == LENGTH_ARRAY - 1){
 				for (register uint8_t i = 0; i < DIGIT_FOR_NUMBER * 2; ++i) {
 					flash_digit = flash_digit ^ (1 << (i + PORT_DIGIT_0));
 				}
@@ -146,14 +146,7 @@ void display_array(void){
 	uint8_t bindec_value = 0x00;
 #endif
 	//PORT_TEST |= (1 << ONE_PIN_TEST3);
-	switch (mode){
-	 case viewclock:
-	 case viewclock_waitalarm:
-	 case viewclock_waittimer:
-	 case setclockminutes:
-	 case setclockhours:
-	 case alarm:
-	 case notalarm:
+    if (mode & (1 << VIEW_CLOCK_BIT)) {
 #if defined(DISPLAY_LED_7SEG)
 		displayed_number = *(clock_array + (LENGTH_ARRAY-number_digit/DIGIT_FOR_NUMBER-1));
 #elif defined(DISPLAY_IN12)
@@ -165,41 +158,36 @@ void display_array(void){
 			displayed_number |= bindec_value;	 
 		}
 #endif
-		break;
-	 case viewalarm:
-	 case setalarmminutes:
-	 case setalarmhours:
-	 case setalarm_on:
+    }
+    else {
+        if (mode & (1 << VIEW_ALARM_BIT)){
 #if defined(DISPLAY_LED_7SEG)
-		displayed_number = *(alarm_array + (LENGTH_ARRAY-number_digit/DIGIT_FOR_NUMBER-1));
+            displayed_number = *(alarm_array + (LENGTH_ARRAY-number_digit/DIGIT_FOR_NUMBER-1));
 #elif defined(DISPLAY_IN12)
-		if (byte_dec_to_bindec(*alarm_array , &bindec_value) > -1){
-			displayed_number = bindec_value;
-			displayed_number <<= 8;
-		}
-		if (byte_dec_to_bindec(*(alarm_array  + 1), &bindec_value) > -1){
-			displayed_number |= bindec_value;	 
-		}
+            if (byte_dec_to_bindec(*alarm_array , &bindec_value) > -1){
+                displayed_number = bindec_value;
+                displayed_number <<= 8;
+            }
+            if (byte_dec_to_bindec(*(alarm_array  + 1), &bindec_value) > -1){
+                displayed_number |= bindec_value;	 
+            }
 #endif
-		break;
-	 case viewtimer:
-	 case settimerminutes:
-	 case settimerhours:
-	 case settimer_on:
+        }
+        else {
+            if (mode & (1 << VIEW_TIMER_BIT)){
 #if defined(DISPLAY_LED_7SEG)
-		displayed_number = *(timer_array + (LENGTH_ARRAY-number_digit/DIGIT_FOR_NUMBER-1));
+                displayed_number = *(timer_array + (LENGTH_ARRAY-number_digit/DIGIT_FOR_NUMBER-1));
 #elif defined(DISPLAY_IN12)
-		if (byte_dec_to_bindec(*timer_array, &bindec_value) > -1){
-			displayed_number = bindec_value;
-			displayed_number <<= 8;
-		}
-		if (byte_dec_to_bindec(*(timer_array + 1), &bindec_value) > -1){
-			displayed_number |= bindec_value;	 
-		}
+            if (byte_dec_to_bindec(*timer_array, &bindec_value) > -1){
+                displayed_number = bindec_value;
+                displayed_number <<= 8;
+            }
+            if (byte_dec_to_bindec(*(timer_array + 1), &bindec_value) > -1){
+                displayed_number |= bindec_value;	 
+            }
 #endif
-		break;	
-	 default:
-		;
+            }
+        }
 	}
 #if defined(DISPLAY_LED_7SEG)
 	/* Для семисегментного индикатора нужно сначала считать из ПЗУ байт, соответствующий 
@@ -218,8 +206,7 @@ void display_array(void){
 			PORT_DISPLAY = byte_data;
 			break;
 		case 0:
-		if ((mode == viewclock) || (mode == viewclock_waitalarm) || (mode == viewclock_waittimer) ||
-		(mode == setalarm_on) || (mode == settimer_on) ){
+            if (mode & (1 << FLASH_BOTTOM_LAMP_BIT)) {
 #ifdef COMMON_CATOD
 				PORT_DISPLAY = (var_displayed_dot & 0x01)?(byte_data | IND_DOT):byte_data;
 #endif /* COMMON_CATOD */
@@ -237,8 +224,7 @@ void display_array(void){
 			}
 			break;
 		case 1:
-			if ((mode == viewclock) || (mode == viewclock_waitalarm) || (mode == viewclock_waittimer) || 
-			(mode == setalarm_on) || (mode == settimer_on) ){
+            if (mode & (1 << FLASH_BOTTOM_LAMP_BIT)) {
 #ifdef COMMON_CATOD
 		 PORT_DISPLAY = (var_displayed_dot & 0x02)?(byte_data | IND_DOT):byte_data;
 #endif /* COMMON_CATOD */
@@ -282,37 +268,24 @@ void blinking_lamps(void){
  * функции из диспетчера задач.
  * В функции выводы портов, к которым подключены лампы меняют свое состояние 
  * на противоположное. */
-	if ((mode == viewclock_waitalarm) || (mode == viewclock_waittimer) ||
-	     (mode == viewclock) || (mode == viewtimer)) { //||
-		 //(mode == settimer_on) || (mode == setalarm_on))
-		PORT_BLINKING ^= (1 << BLINK_LAMP_TOP) | (1 << BLINK_LAMP_BOTTOM);	
-	}
-	if ((mode == setalarm_on) && (displayed_dot & 0x01)) 
-		PORT_BLINKING ^= (1 << BLINK_LAMP_TOP) | (1 << BLINK_LAMP_BOTTOM);
-	if ((mode == settimer_on) && (displayed_dot & 0x02))
-		PORT_BLINKING ^= (1 << BLINK_LAMP_TOP) | (1 << BLINK_LAMP_BOTTOM);
-			
+    PORT_BLINKING = (((mode & (1 << FLASH_TOP_LAMP_BIT))) || (((mode == setalarm_on) && (*(alarm_array + 2))) || ((mode == settimer_on) && (*(timer_array +2)))))?\
+        PORT_BLINKING ^ (1 << BLINK_LAMP_TOP):PORT_BLINKING | (1 << BLINK_LAMP_TOP);	
+	PORT_BLINKING = (((mode & (1 << FLASH_BOTTOM_LAMP_BIT))) || (((mode == setalarm_on) && (*(alarm_array + 2))) || ((mode == settimer_on) && (*(timer_array +2)))))?\
+		PORT_BLINKING ^ (1 << BLINK_LAMP_BOTTOM):PORT_BLINKING | (1 << BLINK_LAMP_BOTTOM);	
 }
 
 void blinking_digits(void){
-	switch(mode){
-		case setclockhours:
-		case setalarmhours:
-		case settimerhours:
-			PORT_BLINKING ^= (1 << BLINK_DIGIT_HOURS);
-			break;
-		case setclockminutes:
-		case setalarmminutes:
-		case settimerminutes:
-			PORT_BLINKING ^= (1 << BLINK_DIGIT_MINUTES);
-			break;
-		case setalarm_on:
-		case settimer_on:
-			PORT_BLINKING ^= ((1 << BLINK_DIGIT_MINUTES) | (1 << BLINK_DIGIT_HOURS));
-			break;
-		default:
-			PORT_BLINKING |= (1 << BLINK_DIGIT_MINUTES) | (1 << BLINK_DIGIT_HOURS);
-	}
+    /* Функция периодически вызывается из диспетчера задач.
+     * Газоразрядные индикаторы мигают, когда установлен соответствующий 
+     * (FLASH_DIGIT_MINUTES_BIT или FLASH_DIGIT_HOURS_BIT) бит 
+     * глобальной переменной mode. 
+     * Мигание осуществляется переключением соответствующего разряда порта
+     * PORT_BLINKING. Если соответствующие биты не установлены, то разряд
+     * порта включается в "1". То есть индикаторы светятся. */
+    PORT_BLINKING = (mode & (1 << FLASH_DIGIT_HOURS_BIT))?\
+        PORT_BLINKING ^ (1 << BLINK_DIGIT_HOURS):PORT_BLINKING | (1 << BLINK_DIGIT_HOURS);
+    PORT_BLINKING = (mode & (1 << FLASH_DIGIT_MINUTES_BIT))?\
+        PORT_BLINKING ^ (1 << BLINK_DIGIT_MINUTES):PORT_BLINKING | (1 << BLINK_DIGIT_MINUTES);
 }
 #endif // DISPLAY_IN12
 

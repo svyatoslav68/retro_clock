@@ -1,0 +1,42 @@
+
+                          ATmega16A
+                        ┌───────────┐
+				     ¹ ─┤PB0  |  PA0├─⁴⁰  PIN_DATA_SERIAL
+    SECOND_PULSES    ² ─┤PB1  |  PA1├─³⁹  PIN_SYNC_SEIAL
+				     ³ ─┤PB2  |  PA2├─    PIN_TRIGGER_SERIAL
+				     ⁴ ─┤PB3  |  PA3├─
+				     ⁵ ─┤PB4  |  PA4├─    BLINK_DIGIT_HOURS
+				     ⁶ ─┤PB5  |  PA5├─    BLINK_DIGIT_MINUTE
+				     ⁷ ─┤PB6  |  PA6├─    BLINK_LAMP_TOP
+				     ⁸ ─┤PB7  |  PA7├─    BLINK_LAMP_BOTTOM
+				       ─┤RESET| AREF├─
+				       ─┤VCC  |  GND├─
+				       ─┤GND  | AVCC├─
+				       ─┤     |  PC7├─    
+				       ─┤     |  PC6├─    PIN_CLOCK_TIMER
+  ENCODER_CHANNEL_B    ─┤PD0  |  PC5├─
+  ENCODER_CHANNEL_A    ─┤PD1  |  PC4├─
+	 PIN_SEC	       ─┤PD2  |  PC3├─
+     PIN_BUTTON	       ─┤PD3  |  PC2├─
+  ONE_PIN_TEST1        ─┤PD4  |  PC1├─
+  ONE_PIN_TEST2	     ¹⁹─┤PD5  |  PC0├─²²  PIN_BEEPER
+  ONE_PIN_TEST3	     ²⁰─┤PD6  |  PD7├─²¹  ONE_PIN_TEST4
+						└───────────┘
+
+                          ATmega8A
+                        ┌───────────┐
+                     ¹ ─┤PC6  |  PC5├─²⁸   PIN_ON_TIMER_SECUNDA
+  ENCODER_CHANNEL_B  ² ─┤PD0  |  PC4├─²⁷   PIN_ON_TIMER_MINUTE
+  ENCODER_CHANNEL_A  ³ ─┤PD1  |  PC3├─²⁶   ONE_PIN_TEST4
+   PIN_SEC           ⁴ ─┤PD2  |  PC2├─²⁵   ONE_PIN_TEST3
+   PIN_BUTTON        ⁵ ─┤PD3  |  PC1├─²⁴   ONE_PIN_TEST2
+                     ⁶ ─┤PD4  |  PC0├─²³   ONE_PIN_TEST1
+                     ⁷ ─┤VCC  |  GND├─²²   
+                     ⁸ ─┤GND  | AREF├─²¹
+   BLINK_LAMP_TOP      ─┤PB6  | AVCC├─
+   BLINK_LAMP_BOTTOM   ─┤PB7  |  PB5├─     BLINK_DIGIT_MINUTE
+   SECOND_PULSES       ─┤PD5  |  PB4├─     BLINK_DIGIT_HOURS
+   PIN_CLOCK_TIMER     ─┤PD6  |  PB3├─     PIN_BEEPER
+                     ¹³─┤PD7  |  PB2├─¹⁶   PIN_TRIGGER_SERIAL
+   PIN_DATA_SERIAL   ¹⁴─┤PB0  |  PB1├─¹⁵   PIN_SYNC_SERIAL
+                        └───────────┘

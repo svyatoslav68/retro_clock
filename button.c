@@ -29,13 +29,13 @@ static uint8_t flags_button = 0x00;
 extern uint8_t displayed_dot;
 
 
-ISR (INT1_vect)
+ISR(INT1_vect)
 {
 	/* Отключим прерывание. Включим после срабатывания таймера. */
 	GICR &= ~(1 << INT1);
 	//PORT_TEST |= (1 << ONE_PIN_TEST2);
 	/* Прерывание от кнопки ставит в очередь процедуру чтения состояния кнопки, 
-	которая будет определеять состояние после задержки в 20мс */
+	которая будет определеять состояние после задержки в 30мс */
 	queue_node_t read_button_after_delay = {read_button, DELAY_ANTIDREBEZG, 0};
 	add_new_task(read_button_after_delay);
 }
@@ -52,27 +52,33 @@ void clicked_button2()
 	switch (mode)
 	{
 		case viewclock:
-		case viewclock_waitalarm:
-		case viewclock_waittimer:
 		case notalarm:
 			setmode(viewalarm);
+			break;
+		case viewclock_waitalarm:
+			setmode(viewalarm_waitalarm);
+			break;
+		case viewclock_waittimer:
+			setmode(viewalarm_waittimer);
 			break;
 		case viewalarm:
 			init_clock();
 			setmode(viewtimer);
 			break;
+		case viewalarm_waitalarm:
+			setmode(viewtimer_waitalarm);
+			break;
+		case viewalarm_waittimer:
+			setmode(viewtimer_waittimer);
+			break;
 		case viewtimer:
-			if (displayed_dot & 0x01) {
-				setmode(viewclock_waitalarm);
-			}
-			else {
-				if (displayed_dot & 0x02) {
-					setmode(viewclock_waittimer);
-				}
-				else {
-					setmode(viewclock);
-				}
-			}
+			setmode(viewclock);
+			break;
+		case viewtimer_waitalarm:
+			setmode(viewclock_waitalarm);
+			break;
+		case viewtimer_waittimer:
+			setmode(viewclock_waittimer);
 			break;
 		case alarmtimer:
 			beeper_off();
@@ -134,14 +140,13 @@ void clicked_button2()
 		default:
 			break;
 	}
-#if defined(DISPLAY_IN12)
-	display_array();
-#endif
 }
 
 void long_pressed_button()
 /* Функция выполняется в результате длинного нажатия на кнопку */
 {
+	extern const int8_t alarm_array[LENGTH_ARRAY];
+	extern const int8_t timer_array[LENGTH_ARRAY];
 	//PORT_LEDS_PINBOARD ^= (1 << PORT_TEST);
     //stop_flashing();
 	extern const typemode  mode;
@@ -151,13 +156,14 @@ void long_pressed_button()
 		case viewclock_waittimer:
 		case notalarm:
 			setmode(setclockminutes);
-			//stop_timer1();
 			enable_encoder();
 #if defined(DISPLAY_LED_7SEG)
 			next_flash_digit();
 #endif
 			break;
 		case viewalarm:
+		case viewalarm_waitalarm:
+		case viewalarm_waittimer:
 			setmode(setalarmminutes);
 			//start_timer1();
 			enable_encoder();
@@ -166,16 +172,14 @@ void long_pressed_button()
 #endif
 			break;
 		case viewtimer:
+		case viewtimer_waitalarm:
+		case viewtimer_waittimer: 	 
 			setmode(settimerminutes);
 			init_clock();
 			enable_encoder();
 #if defined(DISPLAY_LED_7SEG)
 			next_flash_digit();
 #endif
-			break;
-		case counttimer:
-			init_clock();
-			setmode(viewclock);
 			break;
 		case setclockminutes:
 		case setclockhours:
@@ -188,8 +192,8 @@ void long_pressed_button()
 		case setalarmminutes:
 		case setalarmhours:
 		case setalarm_on:
-			if (displayed_dot & 0x01)
-				setmode(viewclock_waitalarm);
+			if (*(alarm_array + 2))
+				setmode(viewalarm_waitalarm);
 			else
 				setmode(viewalarm);
 			disable_encoder();
@@ -201,8 +205,8 @@ void long_pressed_button()
 		case settimerminutes:
 		case settimerhours:
 		case settimer_on:
-			if (displayed_dot & 0x02)
-				setmode(viewclock_waittimer);
+			if (*(timer_array + 2))
+				setmode(viewtimer_waittimer);
 			else
 				setmode(viewtimer);
 			disable_encoder();
@@ -218,9 +222,6 @@ void long_pressed_button()
 		default:
 			;	
 	}
-#if defined(DISPLAY_IN12)
-	display_array();
-#endif
 }
 
 void definition_longtime()

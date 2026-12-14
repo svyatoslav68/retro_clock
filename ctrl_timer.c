@@ -8,7 +8,6 @@
 #include "RTOS.h"
 #include "button.h"
 #include "ctrl_timer.h"
-#include "init2_test.h"
 #include "timer_queue.h"
 #include "test.h"
 
@@ -33,18 +32,6 @@ void stop_timer0()
 	TCCR0 &= ~CLOCK_SELECT_BITS_TIMER0;
 }
 
-#ifdef DEBUG_INT0
-ISR(TIMER2_OVF_vect) {
-	/* При отладке прерывание, которое в боевом режиме вызывается
-	 * таймером, имитируется кнопкой и прерыванием по порту ввода.*/
-	stop_timer2();
-	disable_int0();
-	if (PIND & (1 << PIND2)) {
-		PORT_FOR_CONTROL_LED ^= (1 << CONTROL_LED);
-	/* Далее строки для отладки  */
-	}
-	enable_int0();
-#else
 ISR(TIMER0_COMP_vect) {
 	PORT_TEST |= (1 << ONE_PIN_TEST1);
 	/* Далее боевая функция */
@@ -58,5 +45,4 @@ ISR(TIMER0_COMP_vect) {
 	}
 	PORT_TEST &= ~(1 << ONE_PIN_TEST1);
 }
-#endif
 
