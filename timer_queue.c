@@ -38,7 +38,7 @@ void init_timer_queue()
 void init_timer_queue_with_tasks()
 {
 	const queue_node_t display_task = {display_array, 30, 30};
-	//const queue_node_t blinking_task = {flash_digiting, 3000, 3000};
+	const queue_node_t blinking_task = {flash_digiting, 3000, 3000};
 	const queue_node_t blink_dot_task = {flash_dot, 5000, 5000};
 	const queue_node_t comp_time_task = {comp_time_alarm, 500, 500};
 	/* Запоминаем состояние регистра флагов прерываний */
@@ -48,8 +48,8 @@ void init_timer_queue_with_tasks()
 	init_timer_queue();
 	*(timer_tasks.nodes + (timer_tasks.size)++) = display_task;
 	up(timer_tasks.nodes, timer_tasks.size - 1);
-	/**(timer_tasks.nodes + (timer_tasks.size)++) = blinking_task;
-	up(timer_tasks.nodes, timer_tasks.size - 1);*/
+	*(timer_tasks.nodes + (timer_tasks.size)++) = blinking_task;
+	up(timer_tasks.nodes, timer_tasks.size - 1);
 	*(timer_tasks.nodes + (timer_tasks.size)++) = blink_dot_task;
 	up(timer_tasks.nodes, timer_tasks.size - 1);
 	*(timer_tasks.nodes + (timer_tasks.size)++) = comp_time_task;

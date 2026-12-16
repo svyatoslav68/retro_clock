@@ -79,7 +79,6 @@
 void display_array(void);
 #if defined(DISPLAY_LED_7SEG)
 void init_display(void);
-void next_flash_digit(void);
 void flash_digiting(void);
 void stop_flashing();
 void flash_dot();

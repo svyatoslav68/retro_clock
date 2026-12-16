@@ -23,11 +23,14 @@ volatile int8_t clock_array[LENGTH_ARRAY] = {7, 30, 0};
 volatile int8_t alarm_array[LENGTH_ARRAY] = {12, 22, 0};
 //volatile uint8_t byte_minutes_alarm = 0x00;
 volatile int8_t timer_array[LENGTH_ARRAY] = {0, 10, 0};
+volatile uint8_t number_flash_digit = 0; // // Переменная, в которой значения бит определяют мигает или не мигает соотвествующий разряд
+
 extern uint8_t eeprom_alarm[LENGTH_ARRAY];
 extern uint8_t eeprom_timer[LENGTH_ARRAY];
 
 extern typemode  mode;
 extern uint8_t displayed_dot;
+
 
 volatile uint8_t flags = 0x00;
 
@@ -250,12 +253,6 @@ void setmode(typemode newmode){
 		displayed_dot = 0b00000001;
 #endif
 	}
-	if (newmode & (1 << COUNT_TIMER_BIT)) {
-		GICR |= (1 <<INT0);
-	}
-	else {
-		GICR &= ~(1 <<INT0);
-	}
 	else {
 #if defined(DISPLAY_IN12)
 		PORT_BLINKING |= (1 << BLINK_DIGIT_HOURS) | (1 << BLINK_DIGIT_MINUTES) |\
@@ -264,7 +261,19 @@ void setmode(typemode newmode){
 		displayed_dot = 0b00000011;
 #endif
 	}
+	if (newmode & (1 << COUNT_TIMER_BIT)) {
+		GICR |= (1 <<INT0);
+	}
+	else {
+		GICR &= ~(1 <<INT0);
+	}
 	mode = newmode;
+	number_flash_digit &= 0xf0;
+	for (uint8_t i = 0; i < DIGIT_FOR_NUMBER; ++i) {
+		// Здесь устанавливается глобальная переменная number_flash_digit из значения mode
+		number_flash_digit |= ((mode & (1 << FLASH_DIGIT_MINUTES_BIT)) >> FLASH_DIGIT_MINUTES_BIT) << i;
+		number_flash_digit |= ((mode & (1 << FLASH_DIGIT_HOURS_BIT)) >> FLASH_DIGIT_HOURS_BIT) << (i + DIGIT_FOR_NUMBER);
+	}
 #if defined(DISPLAY_IN12)
 	display_array();
 #endif

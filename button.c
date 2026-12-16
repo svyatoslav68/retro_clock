@@ -87,51 +87,27 @@ void clicked_button2()
 			break;
 		case setclockminutes:
 			setmode(setclockhours);
-#if defined(DISPLAY_LED_7SEG)
-			next_flash_digit();
-#endif
 			break;
 		case setclockhours:
 			setmode(setclockminutes);
-#if defined(DISPLAY_LED_7SEG)
-			next_flash_digit();
-#endif
 			break;
 		case setalarmminutes:
 			setmode(setalarmhours);
-#if defined(DISPLAY_LED_7SEG)
-			next_flash_digit();
-#endif
 			break;
 		case setalarmhours:
 			setmode(setalarm_on);
-#if defined(DISPLAY_LED_7SEG)
-			next_flash_digit();
-#endif
 			break;
 		case setalarm_on:
 			setmode(setalarmminutes);
-#if defined(DISPLAY_LED_7SEG)
-			next_flash_digit();
-#endif
 			break;
 		case settimerminutes:
 			setmode(settimerhours);
-#if defined(DISPLAY_LED_7SEG)
-			next_flash_digit();
-#endif
 			break;
 		case settimerhours:
 			setmode(settimer_on);
-#if defined(DISPLAY_LED_7SEG)
-			next_flash_digit();
-#endif
 			break;	
 		case settimer_on:
 			setmode(settimerminutes);	
-#if defined(DISPLAY_LED_7SEG)
-			next_flash_digit();
-#endif
 			break;	
 		case alarm:
 		    setmode(notalarm);
@@ -157,9 +133,6 @@ void long_pressed_button()
 		case notalarm:
 			setmode(setclockminutes);
 			enable_encoder();
-#if defined(DISPLAY_LED_7SEG)
-			next_flash_digit();
-#endif
 			break;
 		case viewalarm:
 		case viewalarm_waitalarm:
@@ -167,9 +140,6 @@ void long_pressed_button()
 			setmode(setalarmminutes);
 			//start_timer1();
 			enable_encoder();
-#if defined(DISPLAY_LED_7SEG)
-			next_flash_digit();
-#endif
 			break;
 		case viewtimer:
 		case viewtimer_waitalarm:
@@ -177,17 +147,11 @@ void long_pressed_button()
 			setmode(settimerminutes);
 			init_clock();
 			enable_encoder();
-#if defined(DISPLAY_LED_7SEG)
-			next_flash_digit();
-#endif
 			break;
 		case setclockminutes:
 		case setclockhours:
 			setmode(viewclock);
 			disable_encoder();
-#if defined(DISPLAY_LED_7SEG)
-			stop_flashing();
-#endif
 			break;
 		case setalarmminutes:
 		case setalarmhours:
@@ -198,9 +162,6 @@ void long_pressed_button()
 				setmode(viewalarm);
 			disable_encoder();
 			save_alarm_to_eeprom();
-#if defined(DISPLAY_LED_7SEG)
-			stop_flashing();
-#endif
 			break;
 		case settimerminutes:
 		case settimerhours:
@@ -211,9 +172,6 @@ void long_pressed_button()
 				setmode(viewtimer);
 			disable_encoder();
 			save_timer_to_eeprom();
-#if defined(DISPLAY_LED_7SEG)
-			stop_flashing();
-#endif
 			break;
 		case alarm:
 			/*mode = notalarm;

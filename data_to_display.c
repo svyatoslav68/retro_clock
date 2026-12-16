@@ -13,9 +13,11 @@ extern int8_t clock_array[LENGTH_ARRAY];
 extern int8_t alarm_array[LENGTH_ARRAY];
 extern int8_t timer_array[LENGTH_ARRAY];
 extern const typemode  mode;
+extern const uint8_t number_flash_digit;
+
 uint8_t mask_digits = 0x00; // Маска, биты соответстующие отображаемым разрядам равны "1"
 volatile uint8_t flash_digit = 0;
-volatile int8_t number_flash_digit = -1; // Номер мигающего разряда
+
 volatile uint8_t displayed_dot = 0;      // Установленный в "1" младший бит(0-вой), показывает, что светится нижняя точка
                                          // Установленный в "1" 1-й бит, показывает что светится верхняя точка
 volatile uint8_t var_displayed_dot = 0;
@@ -47,44 +49,18 @@ void init_display(void) {
 	DIRECT_DIGITS = mask_digits;
 }	
 
-void next_flash_digit(void) {
-	/* Функция предназначена для изменения мигающих разрядов. Логика работы простая.
-	*  Если number_flash_digit == -1(то есть никто не мигает, то вызов функции
-	*  приводит к миганию двух младших разрядов. Если flash_digit == 1 (то есть,
-	*  сейчас мигают младшие разряды, то после вызова функции начинают мигать старшие
-	*  разряды. Если flash_digit == LENGTH_ARRAY (то есть мигают старшие разряды 
-	*  индикатора, то все идет к тому, чтобы следующими начинали мигать опять младшие
-	*  разряды. Функция может работать, если часы будут, например, отображать секунды
-	*  тогда LENGTH_ARRAY = 3 */ 
-		if (++number_flash_digit == LENGTH_ARRAY)
-			number_flash_digit = 0;		
-}
 
-void stop_flashing(){
-	/* Для остановки мигания цифр, глобальной переменной number_flash_digit нужно присвоить -1 */
-	number_flash_digit = -1;
-}
 
 void flash_digiting(void)
 {
-	if (number_flash_digit == -1){
+	if (!number_flash_digit){
 		/* Если не мигаем, то глобальной переменной flash_digit присваиваем все "1"
 		 * разрядам, соответствующим цифрам индикатора */
 		init_display();
 	}
 	else {
 		if (flash_digit == mask_digits) {
-			if (number_flash_digit == LENGTH_ARRAY - 1){
-				for (register uint8_t i = 0; i < DIGIT_FOR_NUMBER * 2; ++i) {
-					flash_digit = flash_digit ^ (1 << (i + PORT_DIGIT_0));
-				}
-			}
-			else {
-				for (register uint8_t i = 0; i < DIGIT_FOR_NUMBER; ++i) {
-					flash_digit = flash_digit ^ \
-					 (1 << (number_flash_digit*DIGIT_FOR_NUMBER + i + PORT_DIGIT_0));
-				}
-			}
+			flash_digit ^= (number_flash_digit << PORT_DIGIT_0);
 		}
 		else {
 			flash_digit = mask_digits;
@@ -139,6 +115,8 @@ void init_blinking(){
 
 void display_array(void){
 	displayed_number = 0;
+	uint8_t number_flash_digit = 0x00; // Переменная, в которой значения бит определяют мигает или не мигает соотвествующий разряд
+	
 #if defined(DISPLAY_LED_7SEG)
 	static uint8_t number_digit = 0; // Номер отображаемого разряда
 	uint8_t byte_data = 0x00;
@@ -148,7 +126,7 @@ void display_array(void){
 	//PORT_TEST |= (1 << ONE_PIN_TEST3);
     if (mode & (1 << VIEW_CLOCK_BIT)) {
 #if defined(DISPLAY_LED_7SEG)
-		displayed_number = *(clock_array + (LENGTH_ARRAY-number_digit/DIGIT_FOR_NUMBER-1));
+		displayed_number = *(clock_array + ((LENGTH_ARRAY - 1) - number_digit/DIGIT_FOR_NUMBER - 1));
 #elif defined(DISPLAY_IN12)
 		if (byte_dec_to_bindec(*clock_array, &bindec_value) > -1){
 			displayed_number = bindec_value;
@@ -162,7 +140,7 @@ void display_array(void){
     else {
         if (mode & (1 << VIEW_ALARM_BIT)){
 #if defined(DISPLAY_LED_7SEG)
-            displayed_number = *(alarm_array + (LENGTH_ARRAY-number_digit/DIGIT_FOR_NUMBER-1));
+            displayed_number = *(alarm_array + ((LENGTH_ARRAY - 1) - number_digit/DIGIT_FOR_NUMBER - 1));
 #elif defined(DISPLAY_IN12)
             if (byte_dec_to_bindec(*alarm_array , &bindec_value) > -1){
                 displayed_number = bindec_value;
@@ -176,7 +154,7 @@ void display_array(void){
         else {
             if (mode & (1 << VIEW_TIMER_BIT)){
 #if defined(DISPLAY_LED_7SEG)
-                displayed_number = *(timer_array + (LENGTH_ARRAY-number_digit/DIGIT_FOR_NUMBER-1));
+                displayed_number = *(timer_array + ((LENGTH_ARRAY - 1) - number_digit/DIGIT_FOR_NUMBER - 1));
 #elif defined(DISPLAY_IN12)
             if (byte_dec_to_bindec(*timer_array, &bindec_value) > -1){
                 displayed_number = bindec_value;
@@ -203,6 +181,7 @@ void display_array(void){
 	switch (number_digit){
 		case 2:
 		case 3:
+			/* В старших разрядах нет точки, поэтому из записываем без изменения */
 			PORT_DISPLAY = byte_data;
 			break;
 		case 0:
@@ -253,7 +232,7 @@ void display_array(void){
 	//blinking_lamps();
 #endif //DISPLAY_LED_7SEG
 	//PORT_TEST &= ~(1 << ONE_PIN_TEST3);
-}
+}  // function display_array()
 
 #if defined(DISPLAY_LED_7SEG)
 void flash_dot (){
