@@ -77,14 +77,13 @@
 #endif //DISPLAY_LED_7SEG
 
 void display_array(void);
+void blinking_digits(void);
+void blinking_lamps(void);
 #if defined(DISPLAY_LED_7SEG)
 void init_display(void);
-void flash_digiting(void);
-void stop_flashing();
-void flash_dot();
+//void flash_digiting(void);
+//void stop_flashing();
 #elif defined(DISPLAY_IN12)
-void blinking_lamps(void);
-void blinking_digits(void);
 void init_blinking();
 #endif
 

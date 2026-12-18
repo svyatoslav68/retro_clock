@@ -18,6 +18,9 @@
 #define FLAG_TIMER 2
 #define FLAG_NOTTIMER 3
 
+#define NUMBER_MINUTES_FOR_REPEAT_BELL 5
+#define NUMBER_MAX_REPEATS 3               /*Максимальное количество повторов будильника */
+
 volatile int8_t clock_array[LENGTH_ARRAY] = {7, 30, 0};
 //volatile uint8_t byte_minutes = 0x00;
 volatile int8_t alarm_array[LENGTH_ARRAY] = {12, 22, 0};
@@ -29,7 +32,6 @@ extern uint8_t eeprom_alarm[LENGTH_ARRAY];
 extern uint8_t eeprom_timer[LENGTH_ARRAY];
 
 extern typemode  mode;
-extern uint8_t displayed_dot;
 
 
 volatile uint8_t flags = 0x00;
@@ -45,25 +47,25 @@ void init_port_input_sec(){
 }
 
 void init_clock(){
-	eeprom_read_block((void *)alarm_array, (void *)eeprom_alarm, LENGTH_ARRAY);
-	eeprom_read_block((void *)timer_array, (void *)eeprom_timer, LENGTH_ARRAY);
+	eeprom_read_block((void *)alarm_array, (void *)eeprom_alarm, LENGTH_ARRAY - 1);
+	eeprom_read_block((void *)timer_array, (void *)eeprom_timer, LENGTH_ARRAY - 1);
 #if defined(DISPLAY_IN12)
 	display_array();
 #endif
 }
 
 void save_alarm_to_eeprom(){
-	eeprom_write_block((void *)alarm_array, (void *)eeprom_alarm, LENGTH_ARRAY);
+	eeprom_write_block((void *)alarm_array, (void *)eeprom_alarm, LENGTH_ARRAY - 1);
 }
 
 void save_timer_to_eeprom(){
 	/* Запоминание установленного значения в EEPROM.
 	Запоминание происходит только, если запоминаемое значение отличается от уже запомненного */
 	uint8_t old_timer_array[LENGTH_ARRAY] = {0, 0, 0};
-	eeprom_read_block((void *)old_timer_array, (void *)eeprom_timer, LENGTH_ARRAY);
-	for (uint8_t i = 0; i < LENGTH_ARRAY; i++) {
+	eeprom_read_block((void *)old_timer_array, (void *)eeprom_timer, LENGTH_ARRAY - 1);
+	for (uint8_t i = 0; i < LENGTH_ARRAY - 1; i++) {
 		if (old_timer_array[i] != timer_array[i]){
-			eeprom_write_block((void *)timer_array, (void *)eeprom_timer, LENGTH_ARRAY);
+			eeprom_write_block((void *)timer_array, (void *)eeprom_timer, LENGTH_ARRAY - 1);
 			break;
 		}
 	}
@@ -165,10 +167,12 @@ void change_hour(int8_t direct){
 		}
 }
 
-void change_alarm_minute(int8_t direct){
+void change_alarm_minute(int8_t direct, int8_t changed_hour){
 	*(alarm_array + 1) += direct;
 	if (*(alarm_array + 1) == 60) {
 		*(alarm_array + 1) = 0;
+		if (changed_hour)
+			change_alarm_hour(1);
 	}
 	if (*(alarm_array +1 ) == -1) {
 		*(alarm_array + 1) =59;
@@ -216,6 +220,7 @@ void change_timer_on(int8_t direct){
 }
 
 void comp_time_alarm(){
+	static uint8_t current_repeat = 0;
 	if (flags & (1 << FLAG_ALARM)){
         flags &= ~(1 << FLAG_ALARM);
 		if(mode & (1 << COUNT_ALARM_BIT)){
@@ -225,9 +230,18 @@ void comp_time_alarm(){
 	}
 	if (flags & (1 << FLAG_NOTALARM)){
         flags &= ~(1 << FLAG_NOTALARM);
-		if(mode == notalarm) {
+		if(mode & ((1 <<  BELL_ALARM_BIT) | (1 << BELL_TIMER_BIT))) {
 			 beeper_off();
-			 setmode(viewclock);
+			 for (uint8_t i = 0; i < NUMBER_MINUTES_FOR_REPEAT_BELL; ++i) {
+				 change_alarm_minute(1, 1);
+			 }
+			 if (++current_repeat > NUMBER_MAX_REPEATS){
+				 current_repeat = 0;
+				 setmode(viewclock);
+				 *(alarm_array + 2) = 0;
+			 }
+			 else
+				setmode(viewclock_waitalarm);
 		}
 	}
 	if (flags & (1 << FLAG_TIMER)){
@@ -249,24 +263,36 @@ void setmode(typemode newmode){
 		PORT_BLINKING |= (1 << BLINK_DIGIT_HOURS) | (1 << BLINK_DIGIT_MINUTES) |\
 			(1 << BLINK_LAMP_TOP) | (1 << BLINK_LAMP_BOTTOM);
 		PORT_BLINKING &= ~(1 << BLINK_LAMP_BOTTOM);
-#elif defined(DISPLAY_LED_7SEG)
-		displayed_dot = 0b00000001;
 #endif
+		displayed_dot = 0b00000001;
 	}
 	else {
 #if defined(DISPLAY_IN12)
 		PORT_BLINKING |= (1 << BLINK_DIGIT_HOURS) | (1 << BLINK_DIGIT_MINUTES) |\
 			(1 << BLINK_LAMP_TOP) | (1 << BLINK_LAMP_BOTTOM);
-#elif defined(DISPLAY_LED_7SEG)
-		displayed_dot = 0b00000011;
 #endif
+		displayed_dot = 0b00000011;
 	}
 	if (newmode & (1 << COUNT_TIMER_BIT)) {
+		/* Если в устанавливаемом режиме используется счет по секундам (а не по минутам),
+		то разрешаются прерывания INT0. В этом режиме секундные импульсы обрабатываются 
+		обработчиком внешних прерываний. ВО всех остальных режимах секундные импульсы подаются
+		на счетный вход таймера. */
 		GICR |= (1 <<INT0);
 	}
 	else {
 		GICR &= ~(1 <<INT0);
 	}
+	if ((!(mode & (1 << SETTINGS_BIT))) && (newmode & (1 << SETTINGS_BIT))) {
+		/* Если в текущем режиме енкодер был выключен, а в устанавливаемом будет использоваться, то включаем энкодер */
+		enable_encoder();
+		goto SETTINGS_NEWMODE;
+	}
+	if ((mode & (1 << SETTINGS_BIT)) && (!(newmode & (1 << SETTINGS_BIT)))) {
+		/* Если в текущем режиме енкодер использовался, а в устанавливаемом не будет, то выключаем энкодер */
+		disable_encoder();
+	}
+	SETTINGS_NEWMODE:
 	mode = newmode;
 	number_flash_digit &= 0xf0;
 	for (uint8_t i = 0; i < DIGIT_FOR_NUMBER; ++i) {

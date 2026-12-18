@@ -36,7 +36,7 @@
    BLINK_LAMP_TOP      ─┤PB6  | AVCC├─
    BLINK_LAMP_BOTTOM   ─┤PB7  |  PB5├─     BLINK_DIGIT_MINUTE
    SECOND_PULSES       ─┤PD5  |  PB4├─     BLINK_DIGIT_HOURS
-   PIN_CLOCK_TIMER     ─┤PD6  |  PB3├─     PIN_BEEPER
-                     ¹³─┤PD7  |  PB2├─¹⁶   PIN_TRIGGER_SERIAL
-   PIN_DATA_SERIAL   ¹⁴─┤PB0  |  PB1├─¹⁵   PIN_SYNC_SERIAL
+   PIN_CLOCK_TIMER     ─┤PD6  |  PB3├─     PIN_TRIGGER_SERIAL
+                     ¹³─┤PD7  |  PB2├─¹⁶   PIN_SYNC_SERIAL
+   PIN_BEEPER        ¹⁴─┤PB0  |  PB1├─¹⁵   PIN_DATA_SERIAL
                         └───────────┘

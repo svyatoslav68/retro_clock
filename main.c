@@ -73,11 +73,10 @@ int main(void)
 	start_timer0();
 	start_timer1();
 #endif    
-#if defined(DISPLAY_IN12)
 add_new_task_with_delay(comp_time_alarm, 500, 500);
 add_new_task_with_delay(blinking_digits, 2000,2000);
 add_new_task_with_delay(blinking_lamps, 3000, 3000);
-#elif defined(DISPLAY_LED_7SEG)
+#if defined(DISPLAY_LED_7SEG)
 init_timer_queue_with_tasks();
 #endif
 	/* Replace with your application code */

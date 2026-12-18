@@ -24,21 +24,13 @@ void init_encoder(){
 
 void enable_encoder(){
 	add_new_task_with_delay(reading_encoder,3,3);
-#if defined(DISPLAY_LED_7SEG)
-	add_new_task_with_delay(flash_digiting, 3000, 3000);
-#elif defined(DISPLAY_IN12)
 	add_new_task_with_delay(blinking_digits, 3000, 3000);
-#endif
 }
 
 void disable_encoder(){
 	//init_timer_queue_with_tasks();
 	delete_task_from_queue(reading_encoder);
-#if defined(DISPLAY_LED_7SEG)
-	delete_task_from_queue(flash_digiting);
-#elif defined(DISPLAY_IN12)
 	delete_task_from_queue(blinking_digits);
-#endif
 }
 
 void reading_encoder(){
@@ -96,7 +88,7 @@ void reading_encoder(){
 								change_hour(direct_change);
 								break;
 							case setalarmminutes:
-								change_alarm_minute(direct_change);
+								change_alarm_minute(direct_change, 0);
 								break;
 							case setalarmhours:
 								change_alarm_hour(direct_change);

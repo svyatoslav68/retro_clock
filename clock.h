@@ -10,14 +10,16 @@
 
 #define CLOCK_SELECT_BITS_TIMER1 ((1 << CS12)|(1 << CS11))
 
-#if defined(__AVR_ATmega16A__) || defined(__AVR_ATmega8A__)
 #define DIRECT_PORT_SEC DDRD
 #define PORT_SEC PORTD
 #define PIN_SEC PORTD2
 #define DIRECT_CTRL_TIMER DDRC
 #define PORT_CTRL_TIMER PORTC
 #define PIN_CTRL_TIMER PINC
+#if defined(__AVR_ATmega16A__)
 #define PIN_CLOCK_TIMER PORTC6 /* "1" - считаем минуты, "0" - считаем секунды */
+#elif defined(__AVR_ATmega8A__)
+#define PIN_CLOCK_TIMER PORTC5 /* "1" - считаем минуты, "0" - считаем секунды */
 #endif
 
 //#define FLAG_READ_ENCODER 2
@@ -28,6 +30,8 @@
 #define COUNT_CLOCK_BIT 3
 #define COUNT_ALARM_BIT 4
 #define COUNT_TIMER_BIT 5
+#define BELL_ALARM_BIT 6
+#define BELL_TIMER_BIT 7
 #define FLASH_DIGIT_MINUTES_BIT 8 
 #define FLASH_DIGIT_HOURS_BIT 9 
 #define FLASH_BOTTOM_LAMP_BIT 10
@@ -88,9 +92,9 @@ void save_alarm_to_eeprom();
 void save_timer_to_eeprom();
 void start_timer1();
 void stop_timer1();
-void change_minute(int8_t);
+void change_minute(int8_t direct);
 void change_hour(int8_t);
-void change_alarm_minute(int8_t direct);
+void change_alarm_minute(int8_t direct, int8_t changed_hour);
 void change_alarm_hour(int8_t direct);
 void change_alarm_on(int8_t direct);
 void change_timer_minute(int8_t direct);

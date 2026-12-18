@@ -48,6 +48,8 @@ void init_port_button(){
 void clicked_button2()
 /* Функция выполняется при click'е на кнопку */
 {
+	extern int8_t alarm_array[LENGTH_ARRAY];
+	extern int8_t timer_array[LENGTH_ARRAY];
 	extern const typemode  mode;
 	switch (mode)
 	{
@@ -82,6 +84,7 @@ void clicked_button2()
 			break;
 		case alarmtimer:
 			beeper_off();
+			*(timer_array + 2) = 0;
 			init_clock();
 			setmode(viewtimer);
 			break;
@@ -110,6 +113,7 @@ void clicked_button2()
 			setmode(settimerminutes);	
 			break;	
 		case alarm:
+			*(alarm_array + 2) = 0;
 		    setmode(notalarm);
 			beeper_off();
 			break;
@@ -121,8 +125,8 @@ void clicked_button2()
 void long_pressed_button()
 /* Функция выполняется в результате длинного нажатия на кнопку */
 {
-	extern const int8_t alarm_array[LENGTH_ARRAY];
-	extern const int8_t timer_array[LENGTH_ARRAY];
+	extern int8_t alarm_array[LENGTH_ARRAY];
+	extern int8_t timer_array[LENGTH_ARRAY];
 	//PORT_LEDS_PINBOARD ^= (1 << PORT_TEST);
     //stop_flashing();
 	extern const typemode  mode;
@@ -132,45 +136,59 @@ void long_pressed_button()
 		case viewclock_waittimer:
 		case notalarm:
 			setmode(setclockminutes);
-			enable_encoder();
+			//enable_encoder();
 			break;
 		case viewalarm:
 		case viewalarm_waitalarm:
 		case viewalarm_waittimer:
 			setmode(setalarmminutes);
 			//start_timer1();
-			enable_encoder();
+			//enable_encoder();
 			break;
 		case viewtimer:
 		case viewtimer_waitalarm:
 		case viewtimer_waittimer: 	 
 			setmode(settimerminutes);
 			init_clock();
-			enable_encoder();
+			//enable_encoder();
 			break;
 		case setclockminutes:
 		case setclockhours:
-			setmode(viewclock);
-			disable_encoder();
+			if (*(alarm_array + 2)) {
+				setmode(viewclock_waitalarm);
+			} 
+			else {
+					if (*(timer_array + 2)) {
+						setmode(viewclock_waittimer);
+				    }	
+					else{
+						setmode(viewclock);
+					}
+			}
+			//disable_encoder();
 			break;
 		case setalarmminutes:
 		case setalarmhours:
 		case setalarm_on:
-			if (*(alarm_array + 2))
+			if (*(alarm_array + 2)) {
 				setmode(viewalarm_waitalarm);
+				*(timer_array + 2) = 0;
+			}
 			else
 				setmode(viewalarm);
-			disable_encoder();
+			//disable_encoder();
 			save_alarm_to_eeprom();
 			break;
 		case settimerminutes:
 		case settimerhours:
 		case settimer_on:
-			if (*(timer_array + 2))
+			if (*(timer_array + 2)) {
+				*(alarm_array + 2) = 0;
 				setmode(viewtimer_waittimer);
+			}
 			else
 				setmode(viewtimer);
-			disable_encoder();
+			//disable_encoder();
 			save_timer_to_eeprom();
 			break;
 		case alarm:

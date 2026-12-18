@@ -20,8 +20,6 @@ volatile uint8_t flash_digit = 0;
 
 volatile uint8_t displayed_dot = 0;      // Установленный в "1" младший бит(0-вой), показывает, что светится нижняя точка
                                          // Установленный в "1" 1-й бит, показывает что светится верхняя точка
-volatile uint8_t var_displayed_dot = 0;
-
 extern uint8_t digits[];
 #if defined(DISPLAY_LED_7SEG)
 /* На семисегментном индикаторе для отображения часов или минут требуется
@@ -48,25 +46,6 @@ void init_display(void) {
 	flash_digit = mask_digits;
 	DIRECT_DIGITS = mask_digits;
 }	
-
-
-
-void flash_digiting(void)
-{
-	if (!number_flash_digit){
-		/* Если не мигаем, то глобальной переменной flash_digit присваиваем все "1"
-		 * разрядам, соответствующим цифрам индикатора */
-		init_display();
-	}
-	else {
-		if (flash_digit == mask_digits) {
-			flash_digit ^= (number_flash_digit << PORT_DIGIT_0);
-		}
-		else {
-			flash_digit = mask_digits;
-		}
-	}
-}
 
 #elif defined(DISPLAY_IN12)
 int8_t word_dec_to_bindec(uint16_t decimal_number, uint16_t *result){
@@ -115,7 +94,6 @@ void init_blinking(){
 
 void display_array(void){
 	displayed_number = 0;
-	uint8_t number_flash_digit = 0x00; // Переменная, в которой значения бит определяют мигает или не мигает соотвествующий разряд
 	
 #if defined(DISPLAY_LED_7SEG)
 	static uint8_t number_digit = 0; // Номер отображаемого разряда
@@ -187,10 +165,10 @@ void display_array(void){
 		case 0:
             if (mode & (1 << FLASH_BOTTOM_LAMP_BIT)) {
 #ifdef COMMON_CATOD
-				PORT_DISPLAY = (var_displayed_dot & 0x01)?(byte_data | IND_DOT):byte_data;
+				PORT_DISPLAY = (displayed_dot & 0x01)?(byte_data | IND_DOT):byte_data;
 #endif /* COMMON_CATOD */
 #ifdef COMMON_ANOD
-				PORT_DISPLAY = (var_displayed_dot & 0x01)?(byte_data & IND_DOT):byte_data;
+				PORT_DISPLAY = (displayed_dot & 0x01)?(byte_data & IND_DOT):byte_data;
 #endif /* COMMON_ANOD */
 			}
 			else {
@@ -198,17 +176,18 @@ void display_array(void){
 				PORT_DISPLAY = byte_data | IND_DOT;
 #endif /* COMMON_CATOD */
 #ifdef COMMON_ANOD
-				PORT_DISPLAY = byte_data & IND_DOT;
+				//PORT_DISPLAY = byte_data & IND_DOT;
+				PORT_DISPLAY = (displayed_dot & 0x01)?(byte_data & IND_DOT):byte_data;
 #endif /* COMMON_ANOD */
 			}
 			break;
 		case 1:
-            if (mode & (1 << FLASH_BOTTOM_LAMP_BIT)) {
+            if (mode & (1 << FLASH_TOP_LAMP_BIT)) {
 #ifdef COMMON_CATOD
-		 PORT_DISPLAY = (var_displayed_dot & 0x02)?(byte_data | IND_DOT):byte_data;
+		 PORT_DISPLAY = (displayed_dot & 0x02)?(byte_data | IND_DOT):byte_data;
 #endif /* COMMON_CATOD */
 #ifdef COMMON_ANOD
-		 PORT_DISPLAY = (var_displayed_dot & 0x02)?(byte_data & IND_DOT):byte_data;
+		 PORT_DISPLAY = (displayed_dot & 0x02)?(byte_data & IND_DOT):byte_data;
 #endif /* COMMON_ANOD */
 			}
 			else {
@@ -216,7 +195,8 @@ void display_array(void){
 				PORT_DISPLAY = byte_data | IND_DOT;
 #endif /* COMMON_CATOD */
 #ifdef COMMON_ANOD
-				PORT_DISPLAY = byte_data & IND_DOT;
+				//PORT_DISPLAY = byte_data & IND_DOT;
+				PORT_DISPLAY = (displayed_dot & 0x02)?(byte_data & IND_DOT):byte_data;
 #endif /* COMMON_ANOD */
 			}
 		 break;
@@ -234,23 +214,48 @@ void display_array(void){
 	//PORT_TEST &= ~(1 << ONE_PIN_TEST3);
 }  // function display_array()
 
-#if defined(DISPLAY_LED_7SEG)
-void flash_dot (){
-	static uint8_t order = 1;
-	order = (++order)%2;
-	if (order)
-		var_displayed_dot = displayed_dot ^ 0b00000011;
-}
-#elif defined(DISPLAY_IN12)
 void blinking_lamps(void){
 /* В режиме газоразрядного индикатора мигание ламп осуществляется вызовом этой
  * функции из диспетчера задач.
  * В функции выводы портов, к которым подключены лампы меняют свое состояние 
  * на противоположное. */
-    PORT_BLINKING = (((mode & (1 << FLASH_TOP_LAMP_BIT))) || (((mode == setalarm_on) && (*(alarm_array + 2))) || ((mode == settimer_on) && (*(timer_array +2)))))?\
-        PORT_BLINKING ^ (1 << BLINK_LAMP_TOP):PORT_BLINKING | (1 << BLINK_LAMP_TOP);	
-	PORT_BLINKING = (((mode & (1 << FLASH_BOTTOM_LAMP_BIT))) || (((mode == setalarm_on) && (*(alarm_array + 2))) || ((mode == settimer_on) && (*(timer_array +2)))))?\
-		PORT_BLINKING ^ (1 << BLINK_LAMP_BOTTOM):PORT_BLINKING | (1 << BLINK_LAMP_BOTTOM);	
+#if defined(DISPLAY_IN12)
+    PORT_BLINKING = (((mode & (1 << FLASH_TOP_LAMP_BIT))) || (((mode == setalarm_on) && (*(alarm_array + 2))) || ((mode == settimer_on) && (*(timer_array +2)))))?
+	    PORT_BLINKING ^ (1 << BLINK_LAMP_TOP):PORT_BLINKING | (1 << BLINK_LAMP_TOP);
+#endif
+		if (mode & (1 << FLASH_TOP_LAMP_BIT)) {
+			displayed_dot = displayed_dot ^ 0x02; 
+		}
+		else {  switch (mode) {
+					case setalarm_on:
+						displayed_dot = (*(alarm_array + 2))? displayed_dot | 0x02: displayed_dot & ~0x02;
+						break;
+					case settimer_on:
+						displayed_dot = (*(timer_array + 2))? displayed_dot | 0x02: displayed_dot & ~0x02;
+						break;	
+					default:
+						displayed_dot = displayed_dot | 0x02;	
+				}
+		}
+#if defined(DISPLAY_IN12)	
+	PORT_BLINKING = (((mode & (1 << FLASH_BOTTOM_LAMP_BIT))) || (((mode == setalarm_on) && (*(alarm_array + 2))) || ((mode == settimer_on) && (*(timer_array +2)))))?		
+		PORT_BLINKING ^ (1 << BLINK_LAMP_BOTTOM):PORT_BLINKING | (1 << BLINK_LAMP_BOTTOM);
+#endif		
+		if (mode & (1 << FLASH_BOTTOM_LAMP_BIT)) {
+			displayed_dot = displayed_dot ^ 0x01;
+		}
+		else {
+			switch (mode) {
+				case setalarm_on:
+					displayed_dot = (*(alarm_array + 2))? displayed_dot | 0x01: displayed_dot & ~0x01;
+					break;
+				case settimer_on:
+					displayed_dot = (*(timer_array + 2))? displayed_dot | 0x01: displayed_dot & ~0x01;
+					break;
+				default:
+					displayed_dot = displayed_dot | 0x01;
+			}
+		}
 }
 
 void blinking_digits(void){
@@ -261,11 +266,26 @@ void blinking_digits(void){
      * Мигание осуществляется переключением соответствующего разряда порта
      * PORT_BLINKING. Если соответствующие биты не установлены, то разряд
      * порта включается в "1". То есть индикаторы светятся. */
+#if defined(DISPLAY_IN12)
     PORT_BLINKING = (mode & (1 << FLASH_DIGIT_HOURS_BIT))?\
         PORT_BLINKING ^ (1 << BLINK_DIGIT_HOURS):PORT_BLINKING | (1 << BLINK_DIGIT_HOURS);
     PORT_BLINKING = (mode & (1 << FLASH_DIGIT_MINUTES_BIT))?\
         PORT_BLINKING ^ (1 << BLINK_DIGIT_MINUTES):PORT_BLINKING | (1 << BLINK_DIGIT_MINUTES);
-}
+#elif defined(DISPLAY_LED_7SEG)
+	if (!number_flash_digit){
+		/* Если не мигаем, то глобальной переменной flash_digit присваиваем все "1"
+		 * разрядам, соответствующим цифрам индикатора */
+		init_display();
+	}
+	else {
+		if (flash_digit == mask_digits) {
+			flash_digit ^= (number_flash_digit << PORT_DIGIT_0);
+		}
+		else {
+			flash_digit = mask_digits;
+		}
+	}
 #endif // DISPLAY_IN12
+}
 
 

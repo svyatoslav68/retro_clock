@@ -11,7 +11,7 @@
 
 #define TIMER_QUEUE_SIZE 20
 /* Флаг разрешения прерывания, по которому работает очередь задач таймера */
-#define TIMER_INTERRUPT_FLAG OCIE0
+#define TIMER_INTERRUPT_FLAG TOIE0
 
 typedef struct {
 	TPTR func;
