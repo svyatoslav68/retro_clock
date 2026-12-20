@@ -209,6 +209,12 @@ void display_array(void){
 		number_digit = 0; 
 #elif defined(DISPLAY_IN12)
 	output_word(displayed_number);
+	if (!(ACSR & (1 << AC0))) {
+		/* Если на инвертирующем входе компаратора напряжение больше опорного, 
+			то еще раз выводим данные на индикатор */
+		output_word(0x0000);
+		output_word(displayed_number);
+	}
 	//blinking_lamps();
 #endif //DISPLAY_LED_7SEG
 	//PORT_TEST &= ~(1 << ONE_PIN_TEST3);

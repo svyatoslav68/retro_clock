@@ -11,10 +11,11 @@
 
 #include "data_to_display.h"
 #include "test.h"
+#include "encoder.h"
 #include "clock.h"
 
 #define FLAG_ALARM 0
-#define FLAG_NOTALARM 1
+//#define FLAG_NOTALARM 1
 #define FLAG_TIMER 2
 #define FLAG_NOTTIMER 3
 
@@ -97,11 +98,9 @@ ISR(TIMER1_COMPA_vect) {
 		/* ---------------------------- */
 		if ((clock_array[0] == alarm_array[0]) && (alarm_array[1] == clock_array[1])){
 			flags |= (1 << FLAG_ALARM);
-			flags &= ~(1 <<FLAG_NOTALARM);
 		}
 		else {
 			flags &= ~(1 << FLAG_ALARM);
-			flags |= (1 <<FLAG_NOTALARM);
 		}
 	}
 	//if ((mode & (1 << COUNT_TIMER_BIT)) && 	(PIN_CTRL_TIMER & (1 << PIN_CLOCK_TIMER))) {
@@ -221,27 +220,35 @@ void change_timer_on(int8_t direct){
 
 void comp_time_alarm(){
 	static uint8_t current_repeat = 0;
-	if (flags & (1 << FLAG_ALARM)){
-        flags &= ~(1 << FLAG_ALARM);
-		if(mode & (1 << COUNT_ALARM_BIT)){
-			beeper_on();
-			setmode(alarm);
+	if (mode & (1 << COUNT_ALARM_BIT)){
+		if (flags & (1 << FLAG_ALARM)){
+			//flags &= ~(1 << FLAG_ALARM);
+			if(mode & (1 << COUNT_ALARM_BIT)){
+				beeper_on();
+				setmode(alarm);
+				return;
+			}
 		}
 	}
-	if (flags & (1 << FLAG_NOTALARM)){
-        flags &= ~(1 << FLAG_NOTALARM);
-		if(mode & ((1 <<  BELL_ALARM_BIT) | (1 << BELL_TIMER_BIT))) {
+	if(mode == alarm){
+		if (!(flags & (1 << FLAG_ALARM))) {
 			 beeper_off();
-			 for (uint8_t i = 0; i < NUMBER_MINUTES_FOR_REPEAT_BELL; ++i) {
-				 change_alarm_minute(1, 1);
-			 }
 			 if (++current_repeat > NUMBER_MAX_REPEATS){
+				 /* Увеличиваем счётчик повторных срабатываний будильника и проверяем, 
+				 не превысил ли он максимальное количество срабатываний. 
+				 Если превысил, то сбрасываем этот счетчик и устанавливаем простой режим часов */
 				 current_repeat = 0;
 				 setmode(viewclock);
 				 *(alarm_array + 2) = 0;
 			 }
-			 else
-				setmode(viewclock_waitalarm);
+			 else {
+				 /* Если будильник не выключен, то добавляем время к будильнику и опять включаем его */
+				  for (uint8_t i = 0; i < NUMBER_MINUTES_FOR_REPEAT_BELL; ++i) {
+					  change_alarm_minute(1, 1);
+				  }
+				 setmode(viewclock_waitalarm);
+			 }
+			 return;
 		}
 	}
 	if (flags & (1 << FLAG_TIMER)){

@@ -17,6 +17,7 @@
 #include "beeper.h"
 #include "test.h"
 #include "timer_queue.h"
+#include "analog_comparator.h"
 #if defined(DISPLAY_IN12)
 #include "out_to_serial.h"
 #endif
@@ -73,6 +74,7 @@ int main(void)
 	start_timer0();
 	start_timer1();
 #endif    
+init_comparator();
 add_new_task_with_delay(comp_time_alarm, 500, 500);
 add_new_task_with_delay(blinking_digits, 2000,2000);
 add_new_task_with_delay(blinking_lamps, 3000, 3000);
