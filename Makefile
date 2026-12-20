@@ -27,6 +27,7 @@ SOURCES=main.c \
 		eeprom_values.c\
 		RTOS.c\
 		out_to_serial.c\
+		analog_comparator.c\
 		timer_queue.c
 
 # Объектные файлы
